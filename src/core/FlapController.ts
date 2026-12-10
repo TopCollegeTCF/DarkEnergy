@@ -8,7 +8,12 @@ import Phaser from 'phaser';
  */
 export class FlapController {
   private holding = false;
+  private holdStartedAt = 0;
+  private enabled = true;
+
   onFlap: (() => void) | null = null;
+  onHoldStart: (() => void) | null = null;
+  onHoldEnd: (() => void) | null = null;
 
   constructor(private readonly scene: Phaser.Scene) {
     scene.input.on(Phaser.Input.Events.POINTER_DOWN, this.handleDown, this);
@@ -19,18 +24,40 @@ export class FlapController {
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.destroy, this);
   }
 
+  /** Синтетический ввод для replay/тестов. */
+  injectDown(): void {
+    this.handleDown();
+  }
+
+  injectUp(): void {
+    this.handleUp();
+  }
+
   private handleDown(): void {
-    if (this.holding) return;
+    if (!this.enabled || this.holding) return;
     this.holding = true;
+    this.holdStartedAt = this.scene.time.now;
     this.onFlap?.();
+    this.onHoldStart?.();
   }
 
   private handleUp(): void {
+    if (!this.holding) return;
     this.holding = false;
+    this.onHoldEnd?.();
   }
 
   get isHolding(): boolean {
     return this.holding;
+  }
+
+  get holdDurationMs(): number {
+    return this.holding ? this.scene.time.now - this.holdStartedAt : 0;
+  }
+
+  setEnabled(enabled: boolean): void {
+    if (!enabled) this.handleUp();
+    this.enabled = enabled;
   }
 
   destroy(): void {

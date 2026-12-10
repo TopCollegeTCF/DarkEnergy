@@ -19,6 +19,10 @@ export const GAME_CONFIG: Phaser.Types.Core.GameConfig = {
     matter: {
       gravity: { x: 0, y: 1 },
       debug: false,
+      // Фиксированный шаг вызывает GameScene вручную через PhysicsClock.
+      autoUpdate: false,
+      positionIterations: 8,
+      velocityIterations: 6,
     },
   },
   scene: [BootScene, GameScene, HUDScene],

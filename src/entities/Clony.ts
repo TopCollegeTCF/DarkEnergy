@@ -6,7 +6,21 @@ import type { CloneState } from '../state/CloneState';
 const FLAP_FORCE = -0.012;
 const HOLD_FORCE = -0.003;
 const DRIFT_FORCE = 0.0004;
-const MAX_MEMBERS = 24;
+const MAX_SPEED_X = 5;
+const MAX_SPEED_Y = 11;
+export const MAX_MEMBERS = 24;
+const PARK_X = -1000;
+
+/** Маска: клоны сталкиваются с рельефом, но не друг с другом. */
+export const CATEGORY_CLONE = 0x0002;
+export const CATEGORY_TERRAIN = 0x0004;
+export const CATEGORY_SENSOR = 0x0008;
+const CLONE_MASK = CATEGORY_TERRAIN | CATEGORY_SENSOR;
+
+interface MutableBody {
+  collisionFilter: { mask: number };
+  isSensor: boolean;
+}
 
 export class Clony {
   readonly image: Phaser.Physics.Matter.Image;
@@ -19,10 +33,39 @@ export class Clony {
       frictionAir: 0.02,
       friction: 0.05,
       restitution: 0,
+      collisionFilter: {
+        category: CATEGORY_CLONE,
+        mask: CLONE_MASK,
+      },
     });
     this.image.setCircle(14);
     this.image.setDepth(10);
     this.syncState();
+  }
+
+  /** Возврат из пула: переставляем тело и снова включаем коллизии. */
+  activate(x: number, y: number): void {
+    this.image.setPosition(x, y);
+    this.image.setActive(true).setVisible(true);
+    this.image.setVelocity(0, 0);
+    this.image.setAngularVelocity(0);
+    this.image.setAngle(0);
+    const body = this.body as unknown as MutableBody | null;
+    if (body) {
+      body.collisionFilter.mask = CLONE_MASK;
+      body.isSensor = false;
+    }
+    this.syncState();
+  }
+
+  /** В пул: уводим тело за экран и выключаем коллизии, не удаляя сам объект. */
+  deactivate(): void {
+    this.image.setActive(false).setVisible(false);
+    this.image.setVelocity(0, 0);
+    this.image.setAngularVelocity(0);
+    this.image.setPosition(PARK_X, PARK_X);
+    const body = this.body as unknown as MutableBody | null;
+    if (body) body.collisionFilter.mask = 0;
   }
 
   flap(): void {
@@ -34,10 +77,39 @@ export class Clony {
       this.image.applyForce(new Phaser.Math.Vector2(0, HOLD_FORCE * this.state.timeScale));
     }
 
-    const body = this.image.body as unknown as { velocity?: { x: number } } | null;
-    if (body?.velocity && body.velocity.x < 2) {
+    const body = this.image.body as unknown as {
+      velocity: { x: number; y: number };
+    } | null;
+
+    if (!body) return;
+
+    if (body.velocity.x < MAX_SPEED_X) {
       this.image.applyForce(new Phaser.Math.Vector2(DRIFT_FORCE * this.state.speed, 0));
     }
+
+    if (body.velocity.y > MAX_SPEED_Y) {
+      this.image.setVelocityY(MAX_SPEED_Y);
+    }
+    if (body.velocity.y < -MAX_SPEED_Y) {
+      this.image.setVelocityY(-MAX_SPEED_Y);
+    }
+  }
+
+  get velocityX(): number {
+    const body = this.image.body as unknown as { velocity: { x: number } } | null;
+    return body?.velocity.x ?? 0;
+  }
+
+  get x(): number {
+    return this.image.x;
+  }
+
+  get y(): number {
+    return this.image.y;
+  }
+
+  get body(): Phaser.Physics.Matter.Image['body'] {
+    return this.image.body;
   }
 
   syncState(): void {
@@ -50,5 +122,3 @@ export class Clony {
     this.image.destroy();
   }
 }
-
-export { MAX_MEMBERS };

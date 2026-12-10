@@ -1,15 +1,9 @@
 import Phaser from 'phaser';
+import { getBus, type HudSnapshot } from '../core/Events';
 import { VIEW_HEIGHT } from '../game/constants';
 
-interface HudData {
-  title?: string;
-  clones?: number;
-  eggs?: number;
-  deaths?: number;
-}
-
 export class HUDScene extends Phaser.Scene {
-  private readonly hud: HudData = {};
+  private readonly hud: HudSnapshot = {};
   private titleText!: Phaser.GameObjects.Text;
   private statsText!: Phaser.GameObjects.Text;
 
@@ -27,7 +21,7 @@ export class HUDScene extends Phaser.Scene {
     this.titleText = this.add.text(20, 16, '', style).setDepth(100);
     this.statsText = this.add.text(20, 44, '', style).setDepth(100);
     this.add
-      .text(20, VIEW_HEIGHT - 34, 'Тап/пробел — взмах  ·  Удержание — полёт  ·  Отпускание — падение', {
+      .text(20, VIEW_HEIGHT - 34, 'Тап/пробел — взмах  ·  Удержание — полёт  ·  Отпускание — падение  ·  F1 — движок', {
         fontFamily: 'Arial, sans-serif',
         fontSize: '14px',
         color: '#eaf1e8',
@@ -35,12 +29,13 @@ export class HUDScene extends Phaser.Scene {
       .setAlpha(0.85)
       .setDepth(100);
 
-    this.game.events.on('hud:update', this.updateHud, this);
+    const bus = getBus(this);
+    bus.on('hud:update', this.updateHud, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.detach, this);
     this.render();
   }
 
-  private updateHud(data: HudData): void {
+  private updateHud(data: HudSnapshot): void {
     Object.assign(this.hud, data);
     this.render();
   }
@@ -48,11 +43,11 @@ export class HUDScene extends Phaser.Scene {
   private render(): void {
     this.titleText.setText(this.hud.title ?? 'BADLAND clone');
     this.statsText.setText(
-      `Клоны: ${this.hud.clones ?? 0}   Яйца: ${this.hud.eggs ?? 0}/3   Потери: ${this.hud.deaths ?? 0}`,
+      `Клоны: ${this.hud.clones ?? 0}   Яйца: ${this.hud.eggs ?? 0}/${this.hud.eggsTotal ?? 0}   Потери: ${this.hud.deaths ?? 0}`,
     );
   }
 
   private detach(): void {
-    this.game.events.off('hud:update', this.updateHud, this);
+    getBus(this).off('hud:update', this.updateHud, this);
   }
 }

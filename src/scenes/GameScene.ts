@@ -1,78 +1,70 @@
 import Phaser from 'phaser';
 import { getPalette, type Palette } from '../art/palette';
-import { TEXTURES } from '../art/textures';
+import { CameraRig } from '../core/CameraRig';
+import { pairHasLabel, otherLabel, type CollisionEvent, type CollisionPair } from '../core/Collision';
+import { DebugOverlay } from '../core/DebugOverlay';
+import { getBus } from '../core/Events';
 import { FlapController } from '../core/FlapController';
+import { LevelRuntime } from '../core/LevelRuntime';
+import { PerformanceMonitor } from '../core/PerformanceMonitor';
+import { PhaseMachine, type GamePhase } from '../core/PhaseMachine';
+import { PhysicsClock, FIXED_STEP_MS } from '../core/PhysicsClock';
+import { ReplayRecorder } from '../core/Replay';
 import { CloneGroup } from '../entities/CloneGroup';
 import type { Clony } from '../entities/Clony';
-import { VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants';
-import { HAZARD_LABEL_PREFIX, isHazardLabel } from '../gameplay/hazards';
-import { EGG_LABEL } from '../gameplay/objectives';
+import { VIEW_WIDTH } from '../game/constants';
+import { isHazardLabel } from '../gameplay/hazards';
 import { PORTAL_LABEL } from '../gameplay/portals';
-import { POWERUP_COLORS, POWERUP_LABEL_PREFIX } from '../gameplay/powerups';
+import { POWERUP_LABEL_PREFIX } from '../gameplay/powerups';
 import { loadLevel } from '../levels/loader';
-import type { Level, PowerUpType } from '../levels/schema';
-
-type MatterBody = NonNullable<Phaser.Physics.Matter.Image['body']>;
-type LabeledBody = MatterBody & { label: string };
-
-interface CollisionPair {
-  bodyA: LabeledBody;
-  bodyB: LabeledBody;
-}
-
-interface CollisionEvent {
-  pairs: CollisionPair[];
-}
-
-interface SensorObject {
-  body: MatterBody;
-  image: Phaser.GameObjects.Image;
-}
+import type { Level } from '../levels/schema';
 
 const LEVEL_ID = 'level-01';
 
 export class GameScene extends Phaser.Scene {
   private level!: Level;
+  private levelRuntime!: LevelRuntime;
   private group!: CloneGroup;
   private flap!: FlapController;
-  private readonly powerupObjects: SensorObject[] = [];
-  private readonly eggObjects: SensorObject[] = [];
-  private eggs = 0;
-  private finished = false;
-  private respawning = false;
+  private cameraRig!: CameraRig;
+  private debug!: DebugOverlay;
+  private recorder!: ReplayRecorder;
+  private readonly physicsClock = new PhysicsClock();
+  private readonly perf = new PerformanceMonitor();
+  private phase!: PhaseMachine<GamePhase>;
+  private physicsSteps = 0;
 
   constructor() {
     super('Game');
   }
 
   create(): void {
-    this.finished = false;
-    this.respawning = false;
-    this.eggs = 0;
-    this.powerupObjects.length = 0;
-    this.eggObjects.length = 0;
+    this.phase = new PhaseMachine<GamePhase>('playing', (next, previous) => {
+      getBus(this).emit('phase:changed', { phase: next, previous });
+    });
+    this.physicsClock.reset();
+    this.perf.reset();
+    this.physicsSteps = 0;
 
     this.level = loadLevel(LEVEL_ID);
     const palette = getPalette(this.level.theme);
-
     this.cameras.main.setBackgroundColor(palette.sky);
-    this.matter.world.setBounds(0, 0, this.level.width, this.level.height);
+
+    this.levelRuntime = new LevelRuntime(this, this.level, palette);
+    this.cameraRig = new CameraRig(this, this.level.width, this.level.height);
+    this.debug = new DebugOverlay(this);
     this.drawParallax(palette);
-    this.drawPlatforms(palette);
-    this.createHazards();
-    this.createPowerUps();
-    this.createEggs();
-    this.createPortal();
 
     this.group = new CloneGroup(this, this.level.spawn.x, this.level.spawn.y);
     this.flap = new FlapController(this);
-    this.flap.onFlap = () => this.group.flap();
+    this.recorder = new ReplayRecorder(() => this.time.now);
+    this.flap.onFlap = () => {
+      this.recorder.record('down');
+      this.group.flap();
+    };
+    this.flap.onHoldEnd = () => this.recorder.record('up');
 
-    this.cameras.main.setBounds(0, 0, this.level.width, this.level.height);
-    const leader = this.group.first;
-    if (leader) {
-      this.cameras.main.startFollow(leader.image, true, 0.12, 0.12, VIEW_WIDTH * 0.15, 0);
-    }
+    this.cameraRig.followCentroid(this.group.centroidX, this.group.centroidY);
 
     this.matter.world.on('collisionstart', this.handleCollision, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.detach, this);
@@ -80,19 +72,47 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(0, () => this.emitHud());
   }
 
-  update(): void {
-    if (this.finished) return;
+  update(_time: number, delta: number): void {
+    this.physicsSteps = 0;
 
-    this.group.update(this.flap.isHolding);
+    if (this.phase.is('playing')) {
+      const leader = this.group.first;
+      if (leader) this.cameraRig.update(leader.velocityX, this.group.spread);
 
-    const leader = this.group.first;
-    if (leader && leader.image.y > this.level.height + 120) {
-      this.kill(leader);
+      const startedAt = performance.now();
+      this.physicsClock.step(delta, () => {
+        this.group.update(this.flap.isHolding);
+        this.matter.world.step(FIXED_STEP_MS);
+        this.physicsSteps += 1;
+      });
+      this.perf.sample(performance.now() - startedAt, delta);
+
+      this.cameraRig.followCentroid(this.group.centroidX, this.group.centroidY);
+
+      const currentLeader = this.group.first;
+      if (currentLeader && currentLeader.y > this.level.height + 120) {
+        this.kill(currentLeader);
+      }
+      if (this.group.size === 0 && this.phase.set('dying')) {
+        this.flap.setEnabled(false);
+        this.time.delayedCall(400, () => this.scene.restart());
+      }
     }
-    if (!this.group.first && !this.respawning) {
-      this.respawning = true;
-      this.time.delayedCall(400, () => this.scene.restart());
-    }
+
+    this.debug.update({
+      phase: this.phase.phase,
+      fps: this.game.loop.actualFps,
+      frameMs: this.perf.lastFrameMs,
+      physicsMs: this.perf.lastPhysicsMs,
+      steps: this.physicsSteps,
+      inputEvents: this.recorder.count,
+      clones: this.group.size,
+      pooled: this.group.pooledCount,
+      bodies: this.matter.world.getAllBodies().length,
+      zoom: this.cameras.main.zoom,
+      offsetX: this.cameras.main.followOffset.x,
+      states: this.activeStates(),
+    });
   }
 
   private drawParallax(palette: Palette): void {
@@ -116,109 +136,12 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private drawPlatforms(palette: Palette): void {
-    for (const platform of this.level.platforms) {
-      this.matter.add.rectangle(platform.x, platform.y, platform.width, platform.height, {
-        isStatic: true,
-        label: 'platform',
-        friction: 0.6,
-        restitution: 0,
-      });
-
-      const g = this.add.graphics().setDepth(-5);
-      g.fillStyle(palette.ground, 1);
-      g.fillRect(
-        platform.x - platform.width / 2,
-        platform.y - platform.height / 2,
-        platform.width,
-        platform.height,
-      );
-      g.fillStyle(palette.accent, 0.12);
-      g.fillRect(platform.x - platform.width / 2, platform.y - platform.height / 2, platform.width, 4);
-    }
-  }
-
-  private createHazards(): void {
-    for (const hazard of this.level.hazards) {
-      const width = hazard.width ?? 40;
-      const height = hazard.height ?? 40;
-      const label = `${HAZARD_LABEL_PREFIX}${hazard.type}`;
-
-      if (hazard.type === 'spike') {
-        this.matter.add.rectangle(hazard.x, hazard.y, width, height, {
-          isStatic: true,
-          isSensor: true,
-          label,
-        });
-        const g = this.add.graphics().setDepth(5);
-        g.fillStyle(0x111816, 1);
-        const teeth = 5;
-        for (let i = 0; i < teeth; i++) {
-          const left = hazard.x - width / 2 + (i * width) / teeth;
-          const tip = hazard.x - width / 2 + ((i + 0.5) * width) / teeth;
-          const right = hazard.x - width / 2 + ((i + 1) * width) / teeth;
-          g.fillTriangle(left, hazard.y + height / 2, tip, hazard.y - height / 2, right, hazard.y + height / 2);
-        }
-        continue;
-      }
-
-      this.matter.add.circle(hazard.x, hazard.y, Math.max(width, height) / 2, {
-        isStatic: true,
-        isSensor: true,
-        label,
-      });
-
-      const texture = hazard.type === 'saw' ? TEXTURES.saw : TEXTURES.mine;
-      const image = this.add.image(hazard.x, hazard.y, texture).setDepth(5);
-      if (hazard.type === 'saw') {
-        this.tweens.add({ targets: image, angle: 360, duration: 2000, repeat: -1 });
-      }
-    }
-  }
-
-  private createPowerUps(): void {
-    for (const powerup of this.level.powerups) {
-      const body = this.matter.add.circle(powerup.x, powerup.y, 12, {
-        isStatic: true,
-        isSensor: true,
-        label: `${POWERUP_LABEL_PREFIX}${powerup.type}`,
-      });
-      const image = this.add
-        .image(powerup.x, powerup.y, TEXTURES.powerup)
-        .setTint(POWERUP_COLORS[powerup.type])
-        .setDepth(4);
-      this.powerupObjects.push({ body, image });
-    }
-  }
-
-  private createEggs(): void {
-    for (const egg of this.level.eggs) {
-      const body = this.matter.add.circle(egg.x, egg.y, 12, {
-        isStatic: true,
-        isSensor: true,
-        label: EGG_LABEL,
-      });
-      const image = this.add.image(egg.x, egg.y, TEXTURES.egg).setDepth(4);
-      this.eggObjects.push({ body, image });
-    }
-  }
-
-  private createPortal(): void {
-    this.matter.add.rectangle(this.level.portal.x, this.level.portal.y, 44, 60, {
-      isStatic: true,
-      isSensor: true,
-      label: PORTAL_LABEL,
-    });
-    this.add.image(this.level.portal.x, this.level.portal.y, TEXTURES.portal).setDepth(4);
-  }
-
   private handleCollision(event: CollisionEvent): void {
-    if (this.finished) return;
+    if (!this.phase.is('playing')) return;
 
     for (const pair of event.pairs) {
-      const labels = [pair.bodyA.label, pair.bodyB.label];
-      if (!labels.includes('clony')) continue;
-      const other = labels.find((label) => label !== 'clony');
+      if (!pairHasLabel(pair, 'clony')) continue;
+      const other = otherLabel(pair, 'clony');
       if (!other) continue;
 
       if (isHazardLabel(other)) {
@@ -226,53 +149,43 @@ export class GameScene extends Phaser.Scene {
         if (member) this.kill(member);
       } else if (other === PORTAL_LABEL) {
         this.finish();
-      } else if (other === EGG_LABEL) {
-        this.collectEgg(pair);
+      } else if (this.levelRuntime.tryCollectEgg(pair)) {
+        this.emitHud();
       } else if (other.startsWith(POWERUP_LABEL_PREFIX)) {
-        this.collectPowerUp(pair, other.slice(POWERUP_LABEL_PREFIX.length) as PowerUpType);
+        const collected = this.levelRuntime.tryCollectPowerUp(pair, other);
+        if (!collected) continue;
+        this.group.apply(collected.type);
+        getBus(this).emit('powerup:collected', collected);
+        this.emitHud();
       }
     }
   }
 
   private memberFromPair(pair: CollisionPair): Clony | undefined {
     return this.group.all.find(
-      (member) => member.image.body === pair.bodyA || member.image.body === pair.bodyB,
+      (member) => member.body === pair.bodyA || member.body === pair.bodyB,
     );
-  }
-
-  private collectEgg(pair: CollisionPair): void {
-    const index = this.eggObjects.findIndex(
-      (item) => item.body === pair.bodyA || item.body === pair.bodyB,
-    );
-    if (index < 0) return;
-    const [item] = this.eggObjects.splice(index, 1);
-    this.matter.world.remove(item.body);
-    item.image.destroy();
-    this.eggs += 1;
-    this.emitHud();
-  }
-
-  private collectPowerUp(pair: CollisionPair, type: PowerUpType): void {
-    const index = this.powerupObjects.findIndex(
-      (item) => item.body === pair.bodyA || item.body === pair.bodyB,
-    );
-    if (index < 0) return;
-    const [item] = this.powerupObjects.splice(index, 1);
-    this.matter.world.remove(item.body);
-    item.image.destroy();
-    this.group.apply(type);
-    this.emitHud();
   }
 
   private kill(member: Clony): void {
+    if (!this.phase.is('playing')) return;
+    const x = member.x;
+    const y = member.y;
     this.group.kill(member);
-    this.cameras.main.shake(120, 0.004);
+    this.cameraRig.shake();
+    getBus(this).emit('clone:died', { x, y });
     this.emitHud();
   }
 
   private finish(): void {
-    if (this.finished) return;
-    this.finished = true;
+    if (!this.phase.set('complete')) return;
+    this.flap.setEnabled(false);
+    getBus(this).emit('level:complete', {
+      levelId: this.level.id,
+      eggs: this.levelRuntime.eggsCollected,
+      deaths: this.group.deaths,
+    });
+
     const view = this.cameras.main.worldView;
     this.add
       .text(view.centerX, view.centerY, 'УРОВЕНЬ ПРОЙДЕН', {
@@ -286,17 +199,34 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(1400, () => this.scene.restart());
   }
 
+  private activeStates(): string[] {
+    const state = this.group.state;
+    const result: string[] = [];
+    if (state.sticky) result.push('sticky');
+    if (state.bouncy) result.push('bouncy');
+    if (state.size !== 1) result.push(`size ${state.size.toFixed(2)}`);
+    if (state.speed !== 1) result.push(`speed ${state.speed.toFixed(2)}`);
+    if (state.timeScale !== 1) result.push(`time ${state.timeScale.toFixed(1)}`);
+    if (state.roll !== 0) result.push(state.roll > 0 ? 'roll cw' : 'roll ccw');
+    return result;
+  }
+
   private emitHud(): void {
-    this.game.events.emit('hud:update', {
+    getBus(this).emit('hud:update', {
       title: `${this.level.name} · ${this.level.theme}`,
       clones: this.group.size,
-      eggs: this.eggs,
+      eggs: this.levelRuntime.eggsCollected,
+      eggsTotal: this.levelRuntime.eggsTotal,
       deaths: this.group.deaths,
+      states: this.activeStates(),
     });
+    getBus(this).emit('group:changed', { size: this.group.size });
   }
 
   private detach(): void {
     this.matter.world.off('collisionstart', this.handleCollision, this);
     this.flap.destroy();
+    this.group.destroy();
+    this.levelRuntime.destroy();
   }
 }

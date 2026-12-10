@@ -4,6 +4,8 @@
 
 Подробный план и распределение задач — в [BADLAND_PLAN.md](./BADLAND_PLAN.md).
 
+![Игровой процесс: уровень Dawn, HUD и отладочная панель движка (F1)](./docs/gameplay.png)
+
 ## Запуск
 
 ```bash
@@ -33,6 +35,7 @@ src/scenes        Boot, Game, HUD
 ## Что уже работает
 
 - Phaser 3 + Matter.js + TypeScript + Vite.
+- Ядро A1: фиксированный шаг физики 60 Гц, collision categories, типизированная шина событий, `LevelRuntime`, камера за центроидом с dead zone/look-ahead/zoom-out, пул клонов, state machine сцены, seed + запись ввода, замер физики, debug-overlay (F1).
 - Силуэтные текстуры, параллакс-слои и палитры четырёх фаз.
 - `FlapController`: тап — импульс, удержание — тяга, отпускание — гравитация.
 - `CloneGroup` с общим `CloneState`; пауэр-ап `duplicate` создаёт нового клона.
