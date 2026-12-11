@@ -1,4 +1,4 @@
-import { blackSilhouette } from './blackSilhouette';
+import { colorForeground } from './colorForeground';
 import skyUrl from './eclipse-route/sky.webp?inline';
 import farUrl from './eclipse-route/far.webp?inline';
 import middleUrl from './eclipse-route/middle.webp?inline';
@@ -10,7 +10,7 @@ const theme = [
   { url: farUrl, width: 2200, depth: 0.18 },
   { url: middleUrl, width: 2900, depth: 0.37 },
   { url: nearUrl, width: 3900, depth: 0.64 },
-  { url: foliageUrl, width: 5000, depth: 0.92, silhouette: true },
+  { url: foliageUrl, width: 5000, depth: 0.92, color: true },
 ];
 
 async function load(url: string): Promise<HTMLImageElement> {
@@ -28,7 +28,7 @@ export class EclipseRouteBackdrop {
   async load(): Promise<void> {
     try {
       const [sky, ...strips] = await Promise.all([load(skyUrl), ...theme.map(p => load(p.url))]);
-      this.strips = strips.map((image, i) => theme[i]?.silhouette ? blackSilhouette(image) : image);
+      this.strips = strips.map((image, i) => theme[i]?.color ? colorForeground(image, 'garden') : image);
       this.sky = sky;
     } catch {
       // Keep the existing gardens backdrop if an image could not be decoded.

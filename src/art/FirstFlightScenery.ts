@@ -2,8 +2,8 @@ import { Graphics } from 'pixi.js';
 import type { SceneContext } from '../core/scene/Scene';
 import type { Level } from '../levels/schema';
 
-const IRON = 0x181321;
-const EDGE = 0x594465;
+const IRON = 0x463143;
+const EDGE = 0x9b7185;
 const LILAC = 0xd4a9ff;
 const MINT = 0x97e7ed;
 const AMBER = 0xffae79;
@@ -71,7 +71,7 @@ export class FirstFlightScenery {
       if (p.height >= 90) {
         const panelY = upper ? bottom - 49 : y + 23;
         for (let px = x + 24; px + 66 <= x + w - 12; px += 95) {
-          trim.roundRect(px, panelY, 62, 22, 3).fill({ color: 0x100d17, alpha: 0.8 })
+          trim.roundRect(px, panelY, 62, 22, 3).fill({ color: 0x30273e, alpha: 0.8 })
             .stroke({ color: EDGE, alpha: 0.49, width: 1 });
           for (let slot = 0; slot < 5; slot++) {
             trim.moveTo(px + 11 + slot * 8, panelY + 15).lineTo(px + 16 + slot * 8, panelY + 7)
@@ -111,7 +111,7 @@ export class FirstFlightScenery {
     frame.poly([x - 83, ground, x - 73, y - 51, x - 49, y - 91, x + 48, y - 91, x + 75, y - 55, x + 85, ground])
       .fill({ color: IRON, alpha: 0.9 }).stroke({ color: EDGE, width: 2, alpha: 0.95 });
     frame.poly([x - 68, ground, x - 58, y - 45, x - 38, y - 72, x + 37, y - 72, x + 60, y - 47, x + 70, ground])
-      .fill({ color: 0x272038, alpha: 0.92 }).stroke({ color: LILAC, width: 1, alpha: 0.5 });
+      .fill({ color: 0x433452, alpha: 0.92 }).stroke({ color: LILAC, width: 1, alpha: 0.5 });
     for (const dx of [-51, 51]) glow(this.beacons, x + dx, y - 26, 13, MINT);
     for (const dx of [-19, 0, 19]) glow(this.beacons, x + dx, y - 78, 10, LILAC);
     this.portalRings.position.set(x, y);
