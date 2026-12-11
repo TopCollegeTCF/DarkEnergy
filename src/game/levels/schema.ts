@@ -56,6 +56,7 @@ export const PowerUpSchema = z.object({
   type: z.enum(POWER_UP_TYPES),
   x: z.number(),
   y: z.number(),
+  radius: z.number().positive().max(64).optional(),
 });
 
 export const EggSchema = z.object({
@@ -77,6 +78,12 @@ export const LevelSchema = z.object({
   hazards: z.array(HazardSchema),
   powerups: z.array(PowerUpSchema),
   eggs: z.array(EggSchema),
+  scrollSpeed: z.number().positive().max(2).optional(),
+  decorations: z.array(z.object({
+    id: z.string().min(1), asset: z.string().regex(/^fg-\d{2}$/),
+    x: z.number(), y: z.number(), scale: z.number().positive().max(1),
+    depth: z.number(), flipX: z.boolean(), alpha: z.number().min(0).max(1),
+  })).optional(),
 });
 
 export type Level = z.infer<typeof LevelSchema>;

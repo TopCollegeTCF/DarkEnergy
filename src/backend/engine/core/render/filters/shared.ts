@@ -77,7 +77,14 @@ export function rgb(color: number): Float32Array {
 export abstract class EngineFilter<U extends Record<string, UniformSpec>> extends Filter {
   constructor(name: string, fragment: string, uniforms: U, padding = 0) {
     super({
-      glProgram: GlProgram.from({ vertex: FILTER_VERTEX, fragment, name }),
+      glProgram: GlProgram.from({
+        vertex: FILTER_VERTEX,
+        fragment,
+        name,
+        // Shared uniforms must have the same precision in both WebGL2 stages.
+        preferredVertexPrecision: 'highp',
+        preferredFragmentPrecision: 'highp',
+      }),
       resources: { engineUniforms: uniforms },
       padding,
     });

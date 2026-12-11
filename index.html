@@ -7,13 +7,14 @@
     <title>DarkEnergy · Сады затмения</title>
   </head>
   <body>
-    <main id="world">
+    <div id="world">
       <canvas id="atmosphere" aria-hidden="true"></canvas>
       <div id="game" tabindex="0" aria-label="DarkEnergy. Пробел или касание поднимают сферу. F: весь экран. R: заново."></div>
       <canvas id="glass-overlay" aria-hidden="true"></canvas>
       <div class="vignette" aria-hidden="true"></div>
       <div id="ending" role="status" aria-live="polite"></div>
-    </main>
+      <div id="shell"></div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

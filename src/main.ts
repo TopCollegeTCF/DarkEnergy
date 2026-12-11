@@ -6,20 +6,38 @@ import { engineOptions } from './app/config';
 import { BootScene } from './frontend/ui/scenes/BootScene';
 import { GameScene } from './backend/engine/scenes/GameScene';
 import { HUDScene } from './frontend/ui/scenes/HUDScene';
+import { LEVEL_IDS } from './game/levels/loader';
+import { mountShell } from './frontend/ui/Shell';
 
-document.documentElement.dataset.presentation = GARDEN_MODE ? 'garden' : 'classic';
-const world = document.querySelector<HTMLElement>('#world')!;
-const host = document.querySelector<HTMLElement>('#game')!;
-const canvas = document.querySelector<HTMLCanvasElement>('#atmosphere')!;
-const backdrop = GARDEN_MODE ? new ForestAtmosphere(canvas) : undefined;
+// Keep Pixi's lazy renderer modules initialized before asking for a renderer.
+async function boot() {
+  document.documentElement.dataset.presentation = GARDEN_MODE ? 'garden' : 'classic';
+  const world = document.querySelector<HTMLElement>('#world')!;
+  const host = document.querySelector<HTMLElement>('#game')!;
+  const canvas = document.querySelector<HTMLCanvasElement>('#atmosphere')!;
+  const backdrop = GARDEN_MODE ? new ForestAtmosphere(canvas) : undefined;
 
-// Finish evaluating the single-file bundle before Pixi loads its environment.
-async function startGame(): Promise<void> {
   const engine = await Engine.create(engineOptions(host));
 
+  const requested = new URLSearchParams(location.search).get('level');
+  const editorPreview = requested !== null && LEVEL_IDS.includes(requested);
+  let selectedLevel: string | undefined;
+  let unmountShell: (() => void) | undefined;
+
+  function showMenu() {
+    unmountShell = mountShell(engine.events, (id) => {
+      selectedLevel = id;
+      if (!GARDEN_MODE) engine.scenes.start('HUD');
+      engine.scenes.start('Game');
+    }, () => {
+      engine.scenes.stop('Game');
+      engine.scenes.stop('HUD');
+    });
+  }
+
   engine.scenes
-    .register('Boot', () => new BootScene())
-    .register('Game', () => new GameScene())
+    .register('Boot', () => new BootScene(editorPreview ? undefined : showMenu))
+    .register('Game', () => new GameScene(selectedLevel))
     .register('HUD', () => new HUDScene());
 
   if (backdrop) engine.events.on('atmosphere:frame', (motion) => backdrop.update(motion));
@@ -32,13 +50,22 @@ async function startGame(): Promise<void> {
 
   engine.scenes.start('Boot');
   engine.start();
-  host.focus();
+  if (editorPreview) host.focus();
 
   if (import.meta.hot) {
     import.meta.hot.dispose(() => {
+      unmountShell?.();
       engine.destroy();
       backdrop?.destroy();
     });
   }
 }
-void startGame().catch((error: unknown) => console.error('[boot] не удалось запустить игру', error));
+
+void boot().catch((error: unknown) => {
+  console.error('[darkenergy] запуск не удался', error);
+  const ending = document.querySelector<HTMLElement>('#ending');
+  if (ending) {
+    ending.dataset.visible = 'true';
+    ending.textContent = 'Не удалось запустить игру. Проверь, что WebGL включён в браузере.';
+  }
+});

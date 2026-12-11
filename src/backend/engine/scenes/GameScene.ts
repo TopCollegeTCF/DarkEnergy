@@ -1,3 +1,4 @@
+import { drawTigribDecoration } from '../../../game/animations/TigribDecoration';
 import { Graphics, Sprite, type Texture } from 'pixi.js';
 import { GardenPresentation } from '../../../game/animations/GardenPresentation';
 import { GARDEN_MODE } from '../../../game/animations/gardenMode';
@@ -58,6 +59,12 @@ export class GameScene implements Scene {
   private finale: Finale | undefined;
   /** Номер шага с начала попытки: время для replay. */
   private step = 0;
+  private elapsedMs = 0;
+  private heldMs = 0;
+  private showedHold = false;
+
+  /** Without a selected ID, retain the editor's direct play-test flow. */
+  constructor(private readonly selectedLevel?: string) {}
 
   create(ctx: SceneContext): void {
     this.ctx = ctx;
@@ -73,7 +80,7 @@ export class GameScene implements Scene {
     this.world = new PhysicsWorld({ gravityY: PHYSICS.gravity, pixelsPerMeter: PHYSICS.pixelsPerMeter });
     ctx.onDispose(() => this.world.destroy());
 
-    this.level = loadLevel(requestedLevelId());
+    this.level = loadLevel(this.selectedLevel ?? requestedLevelId());
     const classic = getPalette(this.level.theme);
     const backdrop = GARDEN_MODE ? document.querySelector<HTMLCanvasElement>('#atmosphere') : null;
     const glass = GARDEN_MODE ? document.querySelector<HTMLCanvasElement>('#glass-overlay') : null;
@@ -89,19 +96,21 @@ export class GameScene implements Scene {
     }
 
     this.levelRuntime = new LevelRuntime(ctx, this.world, this.level, palette);
+    drawTigribDecoration(ctx, this.level);
     this.cameraRig = new CameraRig(renderer.camera, this.level.width, this.level.height);
     this.debug = new DebugOverlay(ctx);
     if (canvas && glass) this.garden = new GardenPresentation(ctx, canvas, glass, this.level);
 
     this.group = new CloneGroup(
       ctx, this.world, engine.texture(TEXTURES.clony), new Rng(DEFAULT_SEED),
-      this.level.spawn.x, this.level.spawn.y, Boolean(this.garden),
+      this.level.spawn.x, this.level.spawn.y, Boolean(this.garden), this.level.scrollSpeed,
     );
     this.flap = new FlapController(engine.input as Input<GameAction>);
     this.recorder = new ReplayRecorder(() => this.step);
     this.flap.onFlap = () => {
       this.recorder.record('down');
       this.group.flap(this.level.portal);
+      engine.events.emit('flight:input', { kind: 'flap' });
     };
     this.flap.onHoldEnd = () => this.recorder.record('up');
 
@@ -120,7 +129,15 @@ export class GameScene implements Scene {
 
   fixedUpdate(stepMs: number): void {
     if (!this.phase.is('playing')) return;
+    this.elapsedMs += stepMs;
     this.flap.step();
+    if (!this.showedHold) {
+      this.heldMs = this.flap.isHolding ? this.heldMs + stepMs : 0;
+      if (this.heldMs >= 420) {
+        this.showedHold = true;
+        this.engine.events.emit('flight:input', { kind: 'hold' });
+      }
+    }
     const portal = this.level.portal;
     this.group.update(this.flap.isHolding, portal);
     const contacts = this.world.step(stepMs / 1000);
@@ -140,7 +157,7 @@ export class GameScene implements Scene {
     }
     if (this.group.size === 0 && this.phase.set('dying')) {
       this.flap.setEnabled(false);
-      this.ctx.scheduler.after(540, () => this.ctx.restart());
+      this.ctx.scheduler.after(540, () => this.endAttempt(false));
     }
     this.step += 1;
   }
@@ -148,7 +165,10 @@ export class GameScene implements Scene {
   update(deltaMs: number, alpha: number): void {
     const playing = this.phase.is('playing');
     const leader = this.group.first;
-    if (playing && leader) this.cameraRig.update(deltaMs, leader.velocityX, this.group.spread);
+    if (playing && leader) {
+      this.cameraRig.update(deltaMs, leader.velocityX, this.group.spread);
+      if (this.selectedLevel) this.engine.events.emit('flight:position', { levelId: this.selectedLevel, x: leader.x });
+    }
     this.levelRuntime.update(deltaMs);
 
     let renderX = 0;
@@ -356,7 +376,23 @@ export class GameScene implements Scene {
     this.finale = { started: this.ctx.scheduler.now, glow };
     this.cameraRig.followCentroid(x, y);
     this.ctx.scheduler.after(PORTAL_ARRIVAL_MS, () => this.setEnding(true));
-    this.ctx.scheduler.after(2400, () => this.ctx.restart());
+    this.ctx.scheduler.after(2400, () => this.endAttempt(true));
+  }
+
+  private endAttempt(won: boolean): void {
+    if (!this.selectedLevel) {
+      this.ctx.restart();
+      return;
+    }
+    this.engine.events.emit('run:finished', {
+      levelId: this.selectedLevel,
+      won,
+      eggs: this.levelRuntime.eggsCollected,
+      eggsTotal: this.levelRuntime.eggsTotal,
+      survivors: this.group.size,
+      deaths: this.group.deaths,
+      elapsedMs: this.elapsedMs,
+    });
   }
 
   private updateFinale({ started, glow }: Finale): void {

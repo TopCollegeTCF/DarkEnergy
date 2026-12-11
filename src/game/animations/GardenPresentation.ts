@@ -10,6 +10,7 @@ import {
 import type { Level } from '../levels/schema';
 import type { CameraMotion } from './ForestAtmosphere';
 import { GLASS_ART, GlassSurface } from './GlassDuo';
+import { FirstFlightScenery } from './FirstFlightScenery';
 import { drawGardenDecks, makeGardenPortalGlow } from './GardenStructures';
 
 const BURST_MS = 480;
@@ -38,6 +39,7 @@ export class GardenPresentation {
   private readonly satelliteCenter: Point = { x: 0, y: 0 };
   private readonly portalGlow: Graphics;
   private readonly offPostRender: () => void;
+  private readonly firstFlight: FirstFlightScenery | undefined;
   private time = 0;
   private hasSatelliteCenter = false;
   private members: readonly Clony[] = [];
@@ -56,6 +58,7 @@ export class GardenPresentation {
     this.ctx = ctx;
     this.satellite = new GlassSurface(this.glassImage, 'satellite');
     scene.add('terrain', drawGardenDecks(level.platforms));
+    if (level.id === 'level-01') this.firstFlight = new FirstFlightScenery(scene, level);
     this.portalGlow = scene.add('items', makeGardenPortalGlow(level.portal));
     this.portalGlow.zIndex = -1;
     // Отражения рисуются после кадра Pixi, когда камера и позы уже посчитаны.
@@ -65,6 +68,7 @@ export class GardenPresentation {
   update(members: readonly Clony[], delta: number, playing: boolean): void {
     this.members = members;
     this.time += delta;
+    this.firstFlight?.update(delta);
     this.portalGlow.alpha = 1 - 0.45 * Ease.sineInOut(pingPong(this.time, 930));
     const leader = members[0];
     const camera = this.camera;
@@ -83,6 +87,8 @@ export class GardenPresentation {
 
     const view = camera.worldView;
     const motion: CameraMotion = {
+      levelId: this.level.id,
+      worldX: view.x,
       travel: clamp01(view.x / Math.max(1, this.level.width - view.width)),
       height: leader ? clamp01(leader.pose.y / this.level.height) : 0.5,
       frozen: !playing,

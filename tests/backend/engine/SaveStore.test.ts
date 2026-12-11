@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { MemoryBackend, SaveStore } from '../../../src/backend/engine/core/storage/SaveStore';
-import { createProgressStore } from '../../../src/backend/storage/progress';
+import { loadProgress } from '../../../src/backend/storage/progress';
+import { setStorageAdapter } from '../../../src/backend/storage/storage';
 
 const Schema = z.object({ coins: z.number(), name: z.string() });
 type Data = z.infer<typeof Schema>;
@@ -52,9 +53,12 @@ describe('SaveStore', () => {
   it('переносит прогресс из ключа старого формата', () => {
     const backend = new MemoryBackend();
     backend.setItem('badland-clone-progress-v1', JSON.stringify({ unlocked: ['level-01', 'level-02'], eggs: { 'level-01': 2 } }));
-    const progress = createProgressStore(backend).load();
-    expect(progress.unlocked).toEqual(['level-01', 'level-02']);
-    expect(progress.eggs).toEqual({ 'level-01': 2 });
-    expect(backend.getItem('darkenergy:progress')).not.toBeNull();
+    setStorageAdapter(backend);
+    try {
+      const progress = loadProgress();
+      expect(progress.unlocked).toEqual(['level-01', 'level-02']);
+      expect(progress.eggs).toEqual({ 'level-01': 2 });
+      expect(backend.getItem('darkenergy:progress')).not.toBeNull();
+    } finally { setStorageAdapter(undefined); }
   });
 });

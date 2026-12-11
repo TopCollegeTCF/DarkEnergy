@@ -56,6 +56,7 @@ export class Clony {
     y: number,
     readonly state: CloneState,
     private readonly glass: boolean,
+    private readonly scrollSpeed = 1,
   ) {
     this.referenceMass = world.ballMass(PHYSICS.cloneRadius);
     this.body = world.addDynamicBall(x, y, PHYSICS.cloneRadius * state.size, {
@@ -123,8 +124,9 @@ export class Clony {
     if (holding && control > 0) {
       body.applyImpulse(0, this.referenceMass * PHYSICS.holdAccel * this.state.timeScale * dt * control);
     }
-    if (this.velocityX < MAX_SPEED_X_PER_STEP && control > 0) {
-      body.applyImpulse(this.referenceMass * PHYSICS.driftAccel * this.state.speed * dt * control, 0);
+    const pace = this.scrollSpeed * this.state.speed;
+    if (this.velocityX < MAX_SPEED_X_PER_STEP * pace && control > 0) {
+      body.applyImpulse(this.referenceMass * PHYSICS.driftAccel * pace * dt * control, 0);
     }
   }
 

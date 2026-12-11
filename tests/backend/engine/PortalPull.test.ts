@@ -8,7 +8,7 @@ describe('pull into the final portal', () => {
 
   it('places the portal halfway up and near the end of the level', () => {
     expect(portal.y).toBe(level.height / 2);
-    expect(level.width - portal.x).toBeLessThan(160);
+    expect(portal.x).toBeGreaterThan(level.width * 0.9);
   });
 
   it('leaves the approach outside the exit corridor unchanged', () => {

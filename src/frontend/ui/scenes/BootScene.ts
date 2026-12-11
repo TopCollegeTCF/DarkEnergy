@@ -1,5 +1,6 @@
 import { GARDEN_MODE } from '../../../game/animations/gardenMode';
 import { GLASS_ART, GLASS_URL } from '../../../game/animations/GlassDuo';
+import { loadTigribDecoration } from '../../../game/animations/TigribDecoration';
 import { createTextures } from '../../../game/animations/textures';
 import type { Scene, SceneContext } from '../../../backend/engine/core/scene/Scene';
 
@@ -12,6 +13,8 @@ async function loadImage(url: string): Promise<HTMLImageElement> {
 
 /** Загрузка ресурсов и запуск игровых сцен. */
 export class BootScene implements Scene {
+  constructor(private readonly onReady?: () => void) {}
+
   create(ctx: SceneContext): void {
     const { engine } = ctx;
     createTextures(engine);
@@ -19,10 +22,13 @@ export class BootScene implements Scene {
       ? loadImage(GLASS_URL).then((image) => { engine.images.set(GLASS_ART, image); })
       : Promise.resolve();
 
-    void ready.then(() => {
+    void Promise.all([ready, loadTigribDecoration(engine)]).then(() => {
       // HUD подписывается на hud:update раньше, чем Game отправит первое состояние.
-      if (!GARDEN_MODE) ctx.scenes.start('HUD');
-      ctx.scenes.start('Game');
+      if (this.onReady) this.onReady();
+      else {
+        if (!GARDEN_MODE) ctx.scenes.start('HUD');
+        ctx.scenes.start('Game');
+      }
       ctx.scenes.stop('Boot');
     }, (error: unknown) => {
       console.error('[boot] не удалось загрузить ресурсы', error);

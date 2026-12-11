@@ -22,9 +22,10 @@ export class CloneGroup {
     spawnX: number,
     spawnY: number,
     glass: boolean,
+    scrollSpeed = 1,
   ) {
     this.pool = new Pool<Clony, [number, number]>({
-      create: (x, y) => new Clony(ctx, world, texture, x, y, this.state, glass),
+      create: (x, y) => new Clony(ctx, world, texture, x, y, this.state, glass, scrollSpeed),
       reset: (clone, x, y) => clone.activate(x, y),
       release: (clone) => clone.deactivate(),
       dispose: (clone) => clone.destroy(),

@@ -1,37 +1,39 @@
 import { z } from 'zod';
-import { SaveStore, type StorageBackend } from '../engine/core/storage/SaveStore';
+import { hasStorageKey, load, loadLegacy, save, STORAGE_KEYS, STORAGE_VERSION } from './storage';
 
+const LEGACY_STORAGE_KEY = 'badland-clone-progress-v1';
 const ProgressSchema = z.object({
   unlocked: z.array(z.string()),
   eggs: z.record(z.string(), z.number().int().nonnegative()),
+  completed: z.array(z.string()).optional(),
+  bestTimes: z.record(z.string(), z.number().nonnegative()).optional(),
 });
+const Envelope = z.object({ v: z.union([z.literal(1), z.literal(2)]), data: ProgressSchema });
+const VersionedProgress = ProgressSchema.extend({ version: z.literal(STORAGE_VERSION) });
 
 export type Progress = z.infer<typeof ProgressSchema>;
-
-const defaults = (): Progress => ({ unlocked: ['level-01'], eggs: {} });
-
-export function createProgressStore(backend?: StorageBackend): SaveStore<Progress> {
-  return new SaveStore<Progress>({
-    key: 'darkenergy:progress',
-    version: 2,
-    schema: ProgressSchema,
-    defaults,
-    migrations: {
-      // v1 — объект без конверта из ключа badland-clone-progress-v1.
-      1: (data) => ({ ...defaults(), ...(data as Partial<Progress>) }),
-    },
-    legacy: [{ key: 'badland-clone-progress-v1', version: 1 }],
-    ...(backend ? { backend } : {}),
-  });
-}
-
-let store: SaveStore<Progress> | undefined;
-const progressStore = (): SaveStore<Progress> => (store ??= createProgressStore());
+const defaults: Progress = { unlocked: ['level-01'], eggs: {} };
 
 export function loadProgress(): Progress {
-  return progressStore().load();
+  if (hasStorageKey(STORAGE_KEYS.progress)) {
+    const { version: _version, ...progress } = load(
+      STORAGE_KEYS.progress,
+      VersionedProgress,
+      { ...defaults, version: STORAGE_VERSION },
+      (value) => {
+        // Efka used an earlier {v, data} envelope at this very same key.
+        const old = Envelope.safeParse(value);
+        return old.success ? { ...old.data.data, version: STORAGE_VERSION } : undefined;
+      },
+    );
+    return progress;
+  }
+  const progress = loadLegacy(LEGACY_STORAGE_KEY, ProgressSchema, defaults);
+  if (hasStorageKey(LEGACY_STORAGE_KEY)) saveProgress(progress);
+  return progress;
 }
 
 export function saveProgress(progress: Progress): void {
-  progressStore().save(progress);
+  const record = VersionedProgress.safeParse({ ...progress, version: STORAGE_VERSION });
+  if (record.success) save(STORAGE_KEYS.progress, record.data);
 }
