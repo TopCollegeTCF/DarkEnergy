@@ -129,8 +129,11 @@ export class Clony {
   }
 
   updateRolling(): void {
-    const normal = this.world.supportingNormal(this.body.collider);
-    this.spin = rollSpeed(this.spin, { x: this.velocityX, y: this.velocityY }, PHYSICS.cloneRadius * this.state.size, normal);
+    const direction = this.state.roll;
+    const normal = direction === 0 ? this.world.supportingNormal(this.body.collider) : undefined;
+    this.spin = rollSpeed(
+      this.spin, { x: this.velocityX, y: this.velocityY }, PHYSICS.cloneRadius * this.state.size, normal, direction,
+    );
     this.rollAngle = (this.rollAngle + this.spin) % (2 * Math.PI);
   }
 

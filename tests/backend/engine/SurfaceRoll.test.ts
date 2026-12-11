@@ -48,6 +48,30 @@ describe('Rapier terrain contact and rolling', () => {
     }
   });
 
+  it('starts clockwise and counterclockwise visual spin without terrain contact', () => {
+    const still = { x: 0, y: 0 };
+    const cw = rollSpeed(0, still, 14, undefined, 1);
+    const ccw = rollSpeed(0, still, 14, undefined, -1);
+    expect(cw).toBeGreaterThan(0);
+    expect(ccw).toBeCloseTo(-cw);
+    expect(rollSpeed(0, still, 14)).toBe(0);
+  });
+
+  it('eases a reversal against natural floor rolling without changing the speed target', () => {
+    const velocity = { x: 5, y: 0 };
+    const normal = { x: 0, y: -1 };
+    const natural = 5 / 14;
+    const first = rollSpeed(natural, velocity, 14, normal, -1);
+    const second = rollSpeed(first, velocity, 14, normal, -1);
+    expect(first).toBeLessThan(natural);
+    expect(first).toBeGreaterThan(second);
+    expect(second).toBeLessThan(0);
+    let spin = second;
+    for (let i = 0; i < 20; i++) spin = rollSpeed(spin, velocity, 14, normal, -1);
+    expect(spin).toBeCloseTo(-Math.PI / 20, 7);
+    expect(rollSpeed(natural, velocity, 14, normal, 0)).toBeCloseTo(natural, 7);
+  });
+
   it('can resize without dropping collision groups or trigger events', () => {
     const world = new PhysicsWorld({ gravityY: 0 });
     try {
