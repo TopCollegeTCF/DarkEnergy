@@ -87,7 +87,7 @@ export class GardenPresentation {
     this.bursts.push({
       shell,
       pose: { ...member.pose },
-      size: GARDEN_ROBOT_DIAMETER * member.state.size,
+      size: GARDEN_ROBOT_DIAMETER * member.pose.size,
       drift: member.velocityX * 4,
       age: 0,
     });
@@ -172,13 +172,14 @@ export class GardenPresentation {
       const member = members[i];
       const optics = refresh && (i === 0 || (i - 1 - start + extras) % extras < 5);
       const { x, y, scaleX, scaleY, rotation } = member.pose;
-      render(this.shells.get(member)!, x, y, GARDEN_ROBOT_DIAMETER * member.state.size,
-        optics, scaleX, scaleY, rotation);
+      render(this.shells.get(member)!, x, y, GARDEN_ROBOT_DIAMETER * member.pose.size,
+        optics, scaleX, scaleY, rotation, member.pose.alpha);
     }
     if (leader) {
-      const radius = satelliteOrbitRadius(leader.state.size);
+      const radius = satelliteOrbitRadius(leader.pose.size) * leader.pose.alpha;
       render(this.satellite, this.satelliteCenter.x + Math.cos(this.orbit) * radius,
-        this.satelliteCenter.y + Math.sin(this.orbit) * radius, GARDEN_SATELLITE_DIAMETER, refresh);
+        this.satelliteCenter.y + Math.sin(this.orbit) * radius, GARDEN_SATELLITE_DIAMETER,
+        refresh, 1, 1, 0, leader.pose.alpha);
     }
 
     for (const { shell, pose, size, drift, age } of this.bursts) {

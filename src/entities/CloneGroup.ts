@@ -73,6 +73,7 @@ export class CloneGroup {
   }
 
   apply(type: PowerUpType): void {
+    const previousSize = this.state.size;
     applyPowerUp(this.state, type);
 
     if ((type === 'duplicate' || type === 'super-clone') && this.members.length < MAX_MEMBERS) {
@@ -80,11 +81,15 @@ export class CloneGroup {
       if (leader) {
         const jitterX = this.rng?.range(-8, 8) ?? 0;
         const jitterY = this.rng?.range(-6, 6) ?? 0;
-        this.acquire(leader.x - 22 + jitterX, leader.y + 12 + jitterY);
+        const clone = this.acquire(leader.x - 22 + jitterX, leader.y + 12 + jitterY);
+        clone.emergeFrom(leader);
       }
     }
 
-    this.members.forEach((member) => member.syncState());
+    for (const member of this.members) {
+      member.syncState();
+      if (previousSize !== this.state.size) member.animateSize();
+    }
   }
 
   kill(member: Clony): void {
@@ -103,14 +108,16 @@ export class CloneGroup {
     this.pool.length = 0;
   }
 
-  private acquire(x: number, y: number): void {
+  private acquire(x: number, y: number): Clony {
     const reusable = this.pool.pop();
     if (reusable) {
       reusable.activate(x, y);
       this.members.push(reusable);
-      return;
+      return reusable;
     }
-    this.members.push(new Clony(this.scene, x, y, this.state, this.glass));
+    const clone = new Clony(this.scene, x, y, this.state, this.glass);
+    this.members.push(clone);
+    return clone;
   }
 }
 

@@ -20,6 +20,7 @@
   "powerups": [
     { "type": "duplicate", "x": 620, "y": 260 },
     { "type": "sticky", "x": 1500, "y": 240 },
+    { "type": "size-up", "x": 1940, "y": 260 },
     { "type": "size-down", "x": 2300, "y": 280 }
   ],
   "eggs": [

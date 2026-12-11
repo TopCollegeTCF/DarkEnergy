@@ -17,11 +17,12 @@ import type { Clony } from '../entities/Clony';
 import { VIEW_WIDTH } from '../game/constants';
 import { isHazardLabel } from '../gameplay/hazards';
 import { PORTAL_LABEL } from '../gameplay/portals';
-import { POWERUP_LABEL_PREFIX } from '../gameplay/powerups';
+import { POWERUP_COLORS, POWERUP_LABEL_PREFIX } from '../gameplay/powerups';
 import { loadLevel } from '../levels/loader';
 import type { Level } from '../levels/schema';
 
 const LEVEL_ID = 'level-01';
+const PORTAL_ARRIVAL_MS = 850;
 
 export class GameScene extends Phaser.Scene {
   private level!: Level;
@@ -36,6 +37,7 @@ export class GameScene extends Phaser.Scene {
   private phase!: PhaseMachine<GamePhase>;
   private physicsSteps = 0;
   private garden?: GardenPresentation;
+  private finale?: { started: number; glow: Phaser.GameObjects.Graphics };
 
   constructor() {
     super('Game');
@@ -48,6 +50,7 @@ export class GameScene extends Phaser.Scene {
     this.physicsClock.reset();
     this.perf.reset();
     this.physicsSteps = 0;
+    this.finale = undefined;
 
     this.level = loadLevel(LEVEL_ID);
     const classic = getPalette(this.level.theme);
@@ -91,6 +94,7 @@ export class GameScene extends Phaser.Scene {
 
       const startedAt = performance.now();
       this.physicsClock.step(delta, () => {
+        if (!this.phase.is('playing')) return;
         this.group.update(this.flap.isHolding);
         this.matter.world.step(FIXED_STEP_MS);
         for (const member of this.group.all) member.constrainCeiling(Boolean(this.garden));
@@ -111,11 +115,13 @@ export class GameScene extends Phaser.Scene {
     let renderX = 0;
     let renderY = 0;
     for (const member of this.group.all) {
-      member.render(this.physicsClock.interpolation, delta);
+      if (!this.finale) member.render(this.physicsClock.interpolation, delta);
       renderX += member.pose.x;
       renderY += member.pose.y;
     }
-    if (this.group.size) {
+    if (this.finale) {
+      this.updateFinale(this.finale);
+    } else if (this.group.size) {
       this.cameraRig.followCentroid(renderX / this.group.size, renderY / this.group.size);
     }
     this.garden?.update(this.group.all, delta, this.phase.is('playing'));
@@ -176,12 +182,29 @@ export class GameScene extends Phaser.Scene {
         member.impact(direction, member.incomingY * direction);
       } else if (other === PORTAL_LABEL) {
         this.finish();
+        return;
       } else if (this.levelRuntime.tryCollectEgg(pair)) {
         this.emitHud();
       } else if (other.startsWith(POWERUP_LABEL_PREFIX)) {
         const collected = this.levelRuntime.tryCollectPowerUp(pair, other);
         if (!collected) continue;
         this.group.apply(collected.type);
+        const { type, x, y } = collected;
+        if (type === 'duplicate' || type === 'super-clone' || type === 'size-up' || type === 'size-down') {
+          const ring = this.add.graphics({ x, y }).setDepth(8);
+          ring.lineStyle(2, POWERUP_COLORS[type], 0.9).strokeCircle(0, 0, 17);
+          ring.lineStyle(1, 0xf6e6ff, 0.55).strokeCircle(0, 0, 23);
+          const shrinking = type === 'size-down';
+          ring.setScale(shrinking ? 1.65 : 0.55);
+          this.tweens.add({
+            targets: ring,
+            scale: shrinking ? 0.32 : 2.45,
+            alpha: 0,
+            ease: 'Sine.Out',
+            duration: 420,
+            onComplete: () => ring.destroy(),
+          });
+        }
         getBus(this).emit('powerup:collected', collected);
         this.emitHud();
       }
@@ -228,29 +251,46 @@ export class GameScene extends Phaser.Scene {
       deaths: this.group.deaths,
     });
 
-    if (this.garden) {
-      this.setEnding(true);
-      this.time.delayedCall(1400, () => this.scene.restart());
-      return;
+    const { x, y } = this.level.portal;
+    this.finale = {
+      started: this.time.now,
+      glow: this.add.graphics({ x, y }).setDepth(9).setBlendMode(Phaser.BlendModes.ADD),
+    };
+    this.cameraRig.followCentroid(x, y);
+    this.time.delayedCall(PORTAL_ARRIVAL_MS, () => this.setEnding(true));
+    this.time.delayedCall(2400, () => this.scene.restart());
+  }
+
+  private updateFinale({ started, glow }: NonNullable<GameScene['finale']>): void {
+    const elapsed = this.time.now - started;
+    const { x, y } = this.level.portal;
+    this.group.all.forEach((member, index) => {
+      const delay = Math.min(index * 28, 230);
+      member.arriveAt(x, y, Phaser.Math.Clamp((elapsed - delay) / (PORTAL_ARRIVAL_MS - delay), 0, 1), index);
+    });
+
+    const charge = Phaser.Math.Clamp(elapsed / PORTAL_ARRIVAL_MS, 0, 1);
+    const release = Phaser.Math.Clamp((elapsed - PORTAL_ARRIVAL_MS) / 990, 0, 1);
+    const flash = (1 - release) ** 3;
+    const halo = 30 + 87 * Phaser.Math.Easing.Cubic.Out(release);
+    glow.clear();
+    glow.fillStyle(0xc396ff, 0.09 * charge * flash).fillCircle(0, 0, halo);
+    glow.fillStyle(0xf4deff, 0.5 * charge ** 3 * flash).fillCircle(0, 0, 6 + 12 * charge);
+    glow.lineStyle(2, 0xe9c5ff, 0.85 * charge * flash).strokeCircle(0, 0, halo);
+    glow.lineStyle(1, 0x9fe5ff, 0.6 * charge * flash).strokeCircle(0, 0, halo * 0.73);
+    for (let i = 0; i < 14; i++) {
+      const angle = i * Math.PI * 2 / 14 + charge * 1.2;
+      const radius = halo * (0.72 + (i % 4) * 0.12);
+      glow.fillStyle(i % 2 ? 0xf0d4ff : 0x9fe5ff, charge * flash)
+        .fillCircle(Math.cos(angle) * radius, Math.sin(angle) * radius, 1.2 + i % 3 * 0.6);
     }
-    const view = this.cameras.main.worldView;
-    this.add
-      .text(view.centerX, view.centerY, 'УРОВЕНЬ ПРОЙДЕН', {
-        fontFamily: 'Arial, sans-serif',
-        fontSize: '32px',
-        color: '#0b100f',
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(100);
-    this.time.delayedCall(1400, () => this.scene.restart());
   }
 
   private setEnding(visible: boolean): void {
     const ending = document.querySelector<HTMLElement>('#ending');
     if (!ending) return;
     ending.dataset.visible = String(visible);
-    ending.textContent = visible ? 'Сигнал принят' : '';
+    ending.textContent = visible ? (this.garden ? 'Сигнал принят' : 'Уровень пройден') : '';
   }
 
   private activeStates(): string[] {

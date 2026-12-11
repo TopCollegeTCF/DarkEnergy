@@ -27,13 +27,18 @@ export class Clony {
   readonly image: Phaser.Physics.Matter.Image;
   readonly state: CloneState;
   readonly sprite: Phaser.GameObjects.Image;
-  readonly pose = { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 };
+  readonly pose = { x: 0, y: 0, size: 1, scaleX: 1, scaleY: 1, rotation: 0, alpha: 1 };
   private readonly previous = new Phaser.Math.Vector2();
   private flapAge = Infinity;
   private impactAge = Infinity;
   private impactStrength = 0;
   private impactDirection = 0;
   private tilt = 0;
+  private sizeAge = Infinity;
+  private sizeFrom = 1;
+  private birthAge = Infinity;
+  private readonly birthOffset = new Phaser.Math.Vector2();
+  private arrival?: Readonly<Clony['pose']>;
   incomingY = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, state: CloneState, private readonly glass: boolean) {
@@ -100,30 +105,70 @@ export class Clony {
     this.impactDirection = direction;
   }
 
+  emergeFrom(parent: Clony): void {
+    this.birthOffset.set(parent.pose.x - this.x, parent.pose.y - this.y);
+    this.birthAge = 0;
+    this.render(0, 0);
+  }
+
+  animateSize(): void {
+    this.sizeFrom = this.pose.size;
+    this.sizeAge = 0;
+  }
+
   render(fraction: number, delta: number): void {
     const dt = Math.min(delta, 50);
     this.flapAge += dt;
     this.impactAge += dt;
+    this.sizeAge += dt;
+    this.birthAge += dt;
     const flap = Math.sin(Math.PI * Math.min(this.flapAge / 210, 1));
     const progress = Math.min(this.impactAge / 260, 1);
     const squash = Math.sin(progress * Math.PI * 2) * (1 - progress) ** 2 * this.impactStrength;
     const tiltTarget = Phaser.Math.Clamp(this.velocityY * 0.021, -0.22, 0.22);
     this.tilt = Phaser.Math.Linear(this.tilt, tiltTarget, 1 - Math.exp(-dt / 85));
 
-    this.pose.x = Phaser.Math.Linear(this.previous.x, this.x, fraction);
-    this.pose.y = Phaser.Math.Linear(this.previous.y, this.y, fraction);
+    const birth = Phaser.Math.Easing.Cubic.Out(Math.min(this.birthAge / 420, 1));
+    const resize = Math.min(this.sizeAge / 430, 1);
+    this.pose.size = Phaser.Math.Linear(this.sizeFrom, this.state.size, Phaser.Math.Easing.Back.Out(resize, 1.15));
+    this.pose.x = Phaser.Math.Linear(this.previous.x, this.x, fraction) + this.birthOffset.x * (1 - birth);
+    this.pose.y = Phaser.Math.Linear(this.previous.y, this.y, fraction) + this.birthOffset.y * (1 - birth);
     this.pose.scaleX = 1 - 0.13 * flap + 0.42 * squash;
     this.pose.scaleY = 1 + 0.21 * flap - 0.54 * squash;
     this.pose.rotation = this.tilt - 0.12 * flap + 0.16 * squash * this.impactDirection;
+    this.pose.scaleX *= 0.22 + 0.78 * birth;
+    this.pose.scaleY *= 0.4 + 0.6 * birth;
+    this.pose.alpha = birth;
+    this.drawPose();
+  }
 
+  arriveAt(x: number, y: number, progress: number, index: number): void {
+    this.arrival ??= { ...this.pose };
+    const fly = Phaser.Math.Easing.Sine.InOut(progress);
+    const arc = Math.sin(Math.PI * fly);
+    const side = index % 2 === 0 ? 1 : -1;
+    this.pose.x = Phaser.Math.Linear(this.arrival.x, x, fly) + side * 28 * arc;
+    this.pose.y = Phaser.Math.Linear(this.arrival.y, y, fly) - (34 + index % 4 * 13) * arc;
+    this.pose.rotation = this.arrival.rotation + side * fly * Math.PI * 0.75;
+    this.pose.size = this.arrival.size;
+    this.pose.scaleX = Phaser.Math.Linear(this.arrival.scaleX, 0.12, fly) + 0.2 * arc;
+    this.pose.scaleY = Phaser.Math.Linear(this.arrival.scaleY, 0.12, fly) - 0.22 * arc;
+    this.pose.alpha = this.arrival.alpha * (1 - Phaser.Math.Easing.Sine.In(Math.max(0, (progress - 0.62) / 0.38)));
+    this.drawPose();
+  }
+
+  private drawPose(): void {
     this.sprite.setPosition(this.pose.x, this.pose.y)
-      .setScale(this.state.size * this.pose.scaleX, this.state.size * this.pose.scaleY)
-      .setRotation(this.pose.rotation);
+      .setScale(this.pose.size * this.pose.scaleX, this.pose.size * this.pose.scaleY)
+      .setRotation(this.pose.rotation).setAlpha(this.pose.alpha);
   }
 
   private resetPose(x: number, y: number): void {
     this.previous.set(x, y);
     this.flapAge = this.impactAge = Infinity;
+    this.sizeAge = this.birthAge = Infinity;
+    this.sizeFrom = this.state.size;
+    this.arrival = undefined;
     this.tilt = 0;
     this.incomingY = 0;
     this.render(0, 0);
