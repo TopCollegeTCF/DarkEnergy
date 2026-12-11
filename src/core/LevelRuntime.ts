@@ -1,17 +1,18 @@
-import Phaser from 'phaser';
+import { Graphics, Sprite } from 'pixi.js';
 import type { Palette } from '../art/palette';
 import { TEXTURES } from '../art/textures';
-import { CATEGORY_SENSOR, CATEGORY_TERRAIN } from '../entities/Clony';
 import { HAZARD_LABEL_PREFIX } from '../gameplay/hazards';
 import { EGG_LABEL } from '../gameplay/objectives';
 import { PORTAL_LABEL } from '../gameplay/portals';
 import { POWERUP_COLORS, POWERUP_LABEL_PREFIX } from '../gameplay/powerups';
 import type { Level, PowerUpType } from '../levels/schema';
-import { pairHasLabel, type CollisionPair, type LabeledBody, type MatterBody } from './Collision';
+import { SENSOR_GROUPS, TERRAIN_GROUPS } from './Collision';
+import type { PhysicsCollider, PhysicsWorld } from './physics/PhysicsWorld';
+import type { SceneContext } from './scene/Scene';
 
 interface SensorObject {
-  body: LabeledBody;
-  image: Phaser.GameObjects.Image;
+  collider: PhysicsCollider;
+  sprite: Sprite;
 }
 
 export interface CollectedPowerUp {
@@ -20,28 +21,26 @@ export interface CollectedPowerUp {
   y: number;
 }
 
-const SENSOR_FILTER = { category: CATEGORY_SENSOR, mask: 0x0002 };
-const TERRAIN_FILTER = { category: CATEGORY_TERRAIN, mask: 0x0002 };
-
 /**
- * Всё, что относится к конкретному уровню: тело рельефа, сенсоры и их визуал.
- * GameScene остаётся оркестратором и не знает, как устроен уровень.
+ * Всё, что относится к конкретному уровню: коллайдеры рельефа, сенсоры
+ * и их визуал. GameScene остаётся оркестратором и не знает, как устроен уровень.
  */
 export class LevelRuntime {
   eggsCollected = 0;
 
-  private readonly bodies: MatterBody[] = [];
+  private readonly colliders: PhysicsCollider[] = [];
   private readonly powerups: SensorObject[] = [];
   private readonly eggs: SensorObject[] = [];
-  private readonly created: Phaser.GameObjects.GameObject[] = [];
+  private readonly saws: Sprite[] = [];
 
   constructor(
-    private readonly scene: Phaser.Scene,
+    private readonly ctx: SceneContext,
+    private readonly world: PhysicsWorld,
     readonly level: Level,
     private readonly palette: Palette,
+    drawPlatforms = true,
   ) {
-    this.scene.matter.world.setBounds(0, 0, level.width, level.height);
-    this.drawPlatforms();
+    this.createPlatforms(drawPlatforms);
     this.createHazards();
     this.createPowerUps();
     this.createEggs();
@@ -52,171 +51,137 @@ export class LevelRuntime {
     return this.level.eggs.length;
   }
 
-  tryCollectEgg(pair: CollisionPair): boolean {
-    if (!pairHasLabel(pair, EGG_LABEL)) return false;
-    const index = this.eggs.findIndex(
-      (item) => item.body === pair.bodyA || item.body === pair.bodyB,
-    );
-    if (index < 0) return false;
+  /** Анимация декораций уровня (кадр). */
+  update(deltaMs: number): void {
+    const turn = (Math.PI * 2 * deltaMs) / 2000;
+    for (const saw of this.saws) saw.rotation += turn;
+  }
 
+  tryCollectEgg(collider: PhysicsCollider): boolean {
+    if (collider.label !== EGG_LABEL) return false;
+    const index = this.eggs.findIndex((item) => item.collider === collider);
+    if (index < 0) return false;
     const [item] = this.eggs.splice(index, 1);
-    this.removeSensor(item);
+    if (item) this.removeSensor(item);
     this.eggsCollected += 1;
     return true;
   }
 
-  tryCollectPowerUp(pair: CollisionPair, label: string): CollectedPowerUp | null {
-    if (!label.startsWith(POWERUP_LABEL_PREFIX)) return null;
-    const index = this.powerups.findIndex(
-      (item) => item.body.label === label
-        && (item.body === pair.bodyA || item.body === pair.bodyB),
-    );
+  tryCollectPowerUp(collider: PhysicsCollider): CollectedPowerUp | null {
+    if (!collider.label.startsWith(POWERUP_LABEL_PREFIX)) return null;
+    const index = this.powerups.findIndex((item) => item.collider === collider);
     if (index < 0) return null;
-
     const [item] = this.powerups.splice(index, 1);
-    const type = label.slice(POWERUP_LABEL_PREFIX.length) as PowerUpType;
-    const x = item.image.x;
-    const y = item.image.y;
+    if (!item) return null;
+    const type = collider.label.slice(POWERUP_LABEL_PREFIX.length) as PowerUpType;
+    const { x, y } = item.sprite;
     this.removeSensor(item);
     return { type, x, y };
   }
 
+  /** Коллайдеры удаляются вместе с PhysicsWorld; спрайты — вместе со сценой. */
   destroy(): void {
-    this.bodies.forEach((body) => this.scene.matter.world.remove(body));
-    this.bodies.length = 0;
+    this.colliders.length = 0;
     this.powerups.length = 0;
     this.eggs.length = 0;
-    this.created.forEach((object) => object.destroy());
-    this.created.length = 0;
+    this.saws.length = 0;
   }
 
-  private track<T extends Phaser.GameObjects.GameObject>(object: T): T {
-    this.created.push(object);
-    return object;
+  private add(collider: PhysicsCollider): PhysicsCollider {
+    this.colliders.push(collider);
+    return collider;
   }
 
-  private addBody(body: MatterBody): void {
-    this.bodies.push(body);
+  private sprite(texture: string, x: number, y: number, layer: 'items' | 'terrain' = 'items'): Sprite {
+    const sprite = this.ctx.add(layer, new Sprite(this.ctx.engine.texture(texture)));
+    sprite.anchor.set(0.5);
+    sprite.position.set(x, y);
+    return sprite;
   }
 
   private removeSensor(item: SensorObject): void {
-    this.scene.matter.world.remove(item.body);
-    const index = this.bodies.indexOf(item.body);
-    if (index >= 0) this.bodies.splice(index, 1);
-    item.image.destroy();
+    this.world.removeCollider(item.collider);
+    const index = this.colliders.indexOf(item.collider);
+    if (index >= 0) this.colliders.splice(index, 1);
+    item.sprite.destroy();
   }
 
-  private drawPlatforms(): void {
+  private createPlatforms(draw: boolean): void {
+    const g = draw ? this.ctx.add('terrain', new Graphics()) : null;
+    if (g) g.zIndex = -5;
     for (const platform of this.level.platforms) {
-      this.addBody(
-        this.scene.matter.add.rectangle(platform.x, platform.y, platform.width, platform.height, {
-          isStatic: true,
-          label: 'platform',
-          friction: 0.6,
-          restitution: 0,
-          collisionFilter: TERRAIN_FILTER,
-        }),
-      );
-
-      const g = this.track(this.scene.add.graphics().setDepth(-5));
-      g.fillStyle(this.palette.ground, 1);
-      g.fillRect(
-        platform.x - platform.width / 2,
-        platform.y - platform.height / 2,
-        platform.width,
-        platform.height,
-      );
-      g.fillStyle(this.palette.accent, 0.12);
-      g.fillRect(platform.x - platform.width / 2, platform.y - platform.height / 2, platform.width, 4);
+      this.add(this.world.addStaticBox(platform.x, platform.y, platform.width, platform.height, {
+        label: 'platform',
+        friction: 0.6,
+        restitution: 0,
+        ...TERRAIN_GROUPS,
+      }));
+      if (!g) continue;
+      const left = platform.x - platform.width / 2;
+      const top = platform.y - platform.height / 2;
+      g.rect(left, top, platform.width, platform.height).fill(this.palette.ground);
+      g.rect(left, top, platform.width, 4).fill({ color: this.palette.accent, alpha: 0.12 });
     }
   }
 
   private createHazards(): void {
+    const spikes = this.ctx.add('terrain', new Graphics());
+    spikes.zIndex = 5;
     for (const hazard of this.level.hazards) {
       const width = hazard.width ?? 40;
       const height = hazard.height ?? 40;
       const label = `${HAZARD_LABEL_PREFIX}${hazard.type}`;
 
       if (hazard.type === 'spike') {
-        this.addBody(
-          this.scene.matter.add.rectangle(hazard.x, hazard.y, width, height, {
-            isStatic: true,
-            isSensor: true,
-            label,
-            collisionFilter: SENSOR_FILTER,
-          }),
-        );
-        const g = this.track(this.scene.add.graphics().setDepth(5));
-        g.fillStyle(0x111816, 1);
+        this.add(this.world.addStaticBox(hazard.x, hazard.y, width, height, { label, sensor: true, ...SENSOR_GROUPS }));
         const teeth = 5;
         for (let i = 0; i < teeth; i++) {
           const left = hazard.x - width / 2 + (i * width) / teeth;
           const tip = hazard.x - width / 2 + ((i + 0.5) * width) / teeth;
           const right = hazard.x - width / 2 + ((i + 1) * width) / teeth;
-          g.fillTriangle(left, hazard.y + height / 2, tip, hazard.y - height / 2, right, hazard.y + height / 2);
+          spikes.poly([left, hazard.y + height / 2, tip, hazard.y - height / 2, right, hazard.y + height / 2]).fill(0x111816);
         }
         continue;
       }
 
-      this.addBody(
-        this.scene.matter.add.circle(hazard.x, hazard.y, Math.max(width, height) / 2, {
-          isStatic: true,
-          isSensor: true,
-          label,
-          collisionFilter: SENSOR_FILTER,
-        }),
-      );
-
-      const texture = hazard.type === 'saw' ? TEXTURES.saw : TEXTURES.mine;
-      const image = this.track(this.scene.add.image(hazard.x, hazard.y, texture).setDepth(5));
-      if (hazard.type === 'saw') {
-        this.scene.tweens.add({ targets: image, angle: 360, duration: 2000, repeat: -1 });
-      }
+      this.add(this.world.addStaticCircle(hazard.x, hazard.y, Math.max(width, height) / 2, {
+        label,
+        sensor: true,
+        ...SENSOR_GROUPS,
+      }));
+      const sprite = this.sprite(hazard.type === 'saw' ? TEXTURES.saw : TEXTURES.mine, hazard.x, hazard.y, 'terrain');
+      sprite.zIndex = 5;
+      if (hazard.type === 'saw') this.saws.push(sprite);
     }
   }
 
   private createPowerUps(): void {
     for (const powerup of this.level.powerups) {
-      const body = this.scene.matter.add.circle(powerup.x, powerup.y, 12, {
-        isStatic: true,
-        isSensor: true,
+      const collider = this.add(this.world.addStaticCircle(powerup.x, powerup.y, 12, {
         label: `${POWERUP_LABEL_PREFIX}${powerup.type}`,
-        collisionFilter: SENSOR_FILTER,
-      }) as LabeledBody;
-      this.addBody(body);
-      const image = this.track(
-        this.scene.add
-          .image(powerup.x, powerup.y, TEXTURES.powerup)
-          .setTint(POWERUP_COLORS[powerup.type])
-          .setDepth(4),
-      );
-      this.powerups.push({ body, image });
+        sensor: true,
+        ...SENSOR_GROUPS,
+      }));
+      const sprite = this.sprite(TEXTURES.powerup, powerup.x, powerup.y);
+      sprite.tint = POWERUP_COLORS[powerup.type];
+      this.powerups.push({ collider, sprite });
     }
   }
 
   private createEggs(): void {
     for (const egg of this.level.eggs) {
-      const body = this.scene.matter.add.circle(egg.x, egg.y, 12, {
-        isStatic: true,
-        isSensor: true,
+      const collider = this.add(this.world.addStaticCircle(egg.x, egg.y, 12, {
         label: EGG_LABEL,
-        collisionFilter: SENSOR_FILTER,
-      }) as LabeledBody;
-      this.addBody(body);
-      const image = this.track(this.scene.add.image(egg.x, egg.y, TEXTURES.egg).setDepth(4));
-      this.eggs.push({ body, image });
+        sensor: true,
+        ...SENSOR_GROUPS,
+      }));
+      this.eggs.push({ collider, sprite: this.sprite(TEXTURES.egg, egg.x, egg.y) });
     }
   }
 
   private createPortal(): void {
-    this.addBody(
-      this.scene.matter.add.rectangle(this.level.portal.x, this.level.portal.y, 44, 60, {
-        isStatic: true,
-        isSensor: true,
-        label: PORTAL_LABEL,
-        collisionFilter: SENSOR_FILTER,
-      }),
-    );
-    this.track(this.scene.add.image(this.level.portal.x, this.level.portal.y, TEXTURES.portal).setDepth(4));
+    const { x, y } = this.level.portal;
+    this.add(this.world.addStaticBox(x, y, 44, 60, { label: PORTAL_LABEL, sensor: true, ...SENSOR_GROUPS }));
+    this.sprite(TEXTURES.portal, x, y);
   }
 }

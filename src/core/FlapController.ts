@@ -1,50 +1,49 @@
-import Phaser from 'phaser';
+import type { Input } from './input/Input';
+import type { GameAction } from './input/actions';
 
 /**
  * Управление в стиле BADLAND:
  * - нажатие (тап/пробел) — один взмах крыльев;
  * - удержание — постоянная тяга вверх;
  * - отпускание — свободное падение.
+ *
+ * Читает ввод раз в фиксированный шаг (step()), поэтому взмах и тяга
+ * синхронизированы с физикой и одинаково воспроизводятся в replay.
  */
 export class FlapController {
   private holding = false;
-  private holdStartedAt = 0;
+  private holdSteps = 0;
   private enabled = true;
 
   onFlap: (() => void) | null = null;
   onHoldStart: (() => void) | null = null;
   onHoldEnd: (() => void) | null = null;
 
-  constructor(private readonly scene: Phaser.Scene) {
-    scene.input.on(Phaser.Input.Events.POINTER_DOWN, this.handleDown, this);
-    scene.input.on(Phaser.Input.Events.POINTER_UP, this.handleUp, this);
-    scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.handleUp, this);
-    scene.input.keyboard?.on('keydown-SPACE', this.handleDown, this);
-    scene.input.keyboard?.on('keyup-SPACE', this.handleUp, this);
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.destroy, this);
-  }
+  constructor(private readonly input: Input<GameAction>) {}
 
   /** Синтетический ввод для replay/тестов. */
   injectDown(): void {
-    this.handleDown();
+    this.input.inject('flap', true, 'replay');
   }
 
   injectUp(): void {
-    this.handleUp();
+    this.input.inject('flap', false, 'replay');
   }
 
-  private handleDown(): void {
-    if (!this.enabled || this.holding) return;
-    this.holding = true;
-    this.holdStartedAt = this.scene.time.now;
-    this.onFlap?.();
-    this.onHoldStart?.();
-  }
-
-  private handleUp(): void {
-    if (!this.holding) return;
-    this.holding = false;
-    this.onHoldEnd?.();
+  /** Вызывать в начале каждого фиксированного шага сцены. */
+  step(): void {
+    if (!this.enabled) return;
+    if (this.input.pressed('flap') && !this.holding) {
+      this.holding = true;
+      this.holdSteps = 0;
+      this.onFlap?.();
+      this.onHoldStart?.();
+    }
+    if (this.holding && !this.input.held('flap')) {
+      this.holding = false;
+      this.onHoldEnd?.();
+    }
+    if (this.holding) this.holdSteps += 1;
   }
 
   get isHolding(): boolean {
@@ -52,19 +51,18 @@ export class FlapController {
   }
 
   get holdDurationMs(): number {
-    return this.holding ? this.scene.time.now - this.holdStartedAt : 0;
+    return this.holding ? (this.holdSteps * 1000) / 60 : 0;
   }
 
   setEnabled(enabled: boolean): void {
-    if (!enabled) this.handleUp();
+    if (!enabled && this.holding) {
+      this.holding = false;
+      this.onHoldEnd?.();
+    }
     this.enabled = enabled;
   }
 
   destroy(): void {
-    this.scene.input.off(Phaser.Input.Events.POINTER_DOWN, this.handleDown, this);
-    this.scene.input.off(Phaser.Input.Events.POINTER_UP, this.handleUp, this);
-    this.scene.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.handleUp, this);
-    this.scene.input.keyboard?.off('keydown-SPACE', this.handleDown, this);
-    this.scene.input.keyboard?.off('keyup-SPACE', this.handleUp, this);
+    this.onFlap = this.onHoldStart = this.onHoldEnd = null;
   }
 }

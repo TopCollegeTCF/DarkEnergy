@@ -1,0 +1,523 @@
+{
+  "width": 1672,
+  "height": 941,
+  "seconds": 9,
+  "layers": [
+    {
+      "id": "00_sky",
+      "name": "Сумеречное небо",
+      "x": 0,
+      "y": 0,
+      "w": 1672,
+      "h": 941,
+      "depth": 0.8,
+      "src": "layers/00_sky.png"
+    },
+    {
+      "id": "01_eclipse",
+      "name": "Затмение",
+      "x": 1002,
+      "y": 252,
+      "w": 185,
+      "h": 185,
+      "depth": 2,
+      "src": "layers/01_eclipse.png"
+    },
+    {
+      "id": "corona",
+      "name": "Свечение над диском",
+      "src": "layers/corona.png",
+      "x": 1017,
+      "y": 289,
+      "w": 150,
+      "h": 60,
+      "depth": 2,
+      "procedural": true
+    },
+    {
+      "id": "clouds",
+      "name": "Дрейф облаков",
+      "src": "layers/clouds.png",
+      "x": 935,
+      "y": 329,
+      "w": 331,
+      "h": 57,
+      "depth": 3,
+      "procedural": true
+    },
+    {
+      "id": "02_ring",
+      "name": "Орбитальное кольцо",
+      "x": 673,
+      "y": 0,
+      "w": 940,
+      "h": 546,
+      "depth": 7.5,
+      "src": "layers/02_ring.png"
+    },
+    {
+      "id": "signal",
+      "name": "Огни на кольце",
+      "src": "layers/signal.png",
+      "x": 778,
+      "y": 61,
+      "w": 419,
+      "h": 336,
+      "depth": 7.5,
+      "procedural": true
+    },
+    {
+      "id": "03_west",
+      "name": "Западные сады",
+      "x": 0,
+      "y": 182,
+      "w": 626,
+      "h": 426,
+      "depth": 13,
+      "src": "layers/03_west.png"
+    },
+    {
+      "id": "04_shade",
+      "name": "Дальние шпили",
+      "x": 750,
+      "y": 383,
+      "w": 381,
+      "h": 219,
+      "depth": 11,
+      "src": "layers/04_shade.png"
+    },
+    {
+      "id": "05_east",
+      "name": "Восточные террасы",
+      "x": 1060,
+      "y": 285,
+      "w": 612,
+      "h": 327,
+      "depth": 14,
+      "src": "layers/05_east.png"
+    },
+    {
+      "id": "06_bottom",
+      "name": "Нижнее ущелье",
+      "x": 0,
+      "y": 599,
+      "w": 1672,
+      "h": 342,
+      "depth": 16,
+      "src": "layers/06_bottom.png"
+    },
+    {
+      "id": "falls",
+      "name": "Водопады",
+      "src": "layers/falls.png",
+      "x": 901,
+      "y": 458,
+      "w": 352,
+      "h": 347,
+      "depth": 16,
+      "procedural": true
+    },
+    {
+      "id": "fog",
+      "name": "Облака в долине",
+      "src": "layers/fog.png",
+      "x": 261,
+      "y": 430,
+      "w": 1173,
+      "h": 421,
+      "depth": 18,
+      "procedural": true
+    },
+    {
+      "id": "07_bridge",
+      "name": "Эстакада",
+      "x": 0,
+      "y": 410,
+      "w": 1672,
+      "h": 377,
+      "depth": 24,
+      "src": "layers/07_bridge.png"
+    },
+    {
+      "id": "train",
+      "name": "Поезд",
+      "src": "layers/train.png",
+      "x": 920,
+      "y": 582,
+      "w": 199,
+      "h": 28,
+      "depth": 24,
+      "procedural": true
+    },
+    {
+      "id": "lowFog",
+      "name": "Туман под мостом",
+      "src": "layers/lowFog.png",
+      "x": 384,
+      "y": 703,
+      "w": 987,
+      "h": 156,
+      "depth": 29,
+      "procedural": true
+    },
+    {
+      "id": "farLight",
+      "name": "Дальние искры",
+      "src": "layers/farLight.png",
+      "x": 339,
+      "y": 271,
+      "w": 1085,
+      "h": 478,
+      "depth": 11,
+      "procedural": true
+    },
+    {
+      "id": "field",
+      "name": "Магнитный импульс",
+      "src": "layers/field.png",
+      "x": 602,
+      "y": 465,
+      "w": 30,
+      "h": 19,
+      "depth": 6,
+      "procedural": true
+    },
+    {
+      "id": "robot",
+      "name": "Блик • робот",
+      "src": "layers/robot.png",
+      "x": 595,
+      "y": 477,
+      "w": 46,
+      "h": 38,
+      "depth": 6,
+      "procedural": true
+    },
+    {
+      "id": "pearl",
+      "name": "Искра • спутник",
+      "src": "layers/pearl.png",
+      "x": 601,
+      "y": 446,
+      "w": 32,
+      "h": 32,
+      "depth": 6,
+      "procedural": true
+    },
+    {
+      "id": "13_shore",
+      "name": "Ствол и заросший трубопровод",
+      "x": 0,
+      "y": 0,
+      "w": 1095,
+      "h": 941,
+      "depth": 51,
+      "src": "layers/13_shore.png"
+    },
+    {
+      "id": "14_shore",
+      "name": "Уступ с папоротниками",
+      "x": 1029,
+      "y": 0,
+      "w": 643,
+      "h": 941,
+      "depth": 51,
+      "src": "layers/14_shore.png"
+    },
+    {
+      "id": "09_roof",
+      "name": "Свод и кабели",
+      "x": 0,
+      "y": 0,
+      "w": 1672,
+      "h": 311,
+      "depth": 51,
+      "src": "layers/09_roof.png"
+    },
+    {
+      "id": "10_arm",
+      "name": "Правый навес",
+      "x": 1190,
+      "y": 0,
+      "w": 482,
+      "h": 484,
+      "depth": 51,
+      "src": "layers/10_arm.png"
+    },
+    {
+      "id": "leaf01",
+      "name": "Лиана 1",
+      "x": 9,
+      "y": 61,
+      "w": 25,
+      "h": 108,
+      "depth": 51,
+      "pivot": [
+        21,
+        62
+      ],
+      "wind": 3.6,
+      "phase": 0,
+      "src": "layers/leaf01.png"
+    },
+    {
+      "id": "leaf02",
+      "name": "Лиана 2",
+      "x": 267,
+      "y": 300,
+      "w": 29,
+      "h": 119,
+      "depth": 51,
+      "pivot": [
+        281,
+        301
+      ],
+      "wind": 4,
+      "phase": 0.85,
+      "src": "layers/leaf02.png"
+    },
+    {
+      "id": "leaf03",
+      "name": "Лиана 3",
+      "x": 326,
+      "y": 230,
+      "w": 15,
+      "h": 80,
+      "depth": 51,
+      "pivot": [
+        333,
+        231
+      ],
+      "wind": 4.8,
+      "phase": 1.7,
+      "src": "layers/leaf03.png"
+    },
+    {
+      "id": "leaf04",
+      "name": "Лиана 4",
+      "x": 418,
+      "y": 116,
+      "w": 29,
+      "h": 95,
+      "depth": 51,
+      "pivot": [
+        432,
+        117
+      ],
+      "wind": -5,
+      "phase": 2.55,
+      "src": "layers/leaf04.png"
+    },
+    {
+      "id": "leaf05",
+      "name": "Лиана 5",
+      "x": 499,
+      "y": 277,
+      "w": 27,
+      "h": 122,
+      "depth": 51,
+      "pivot": [
+        511,
+        278
+      ],
+      "wind": 5.6,
+      "phase": 3.4,
+      "src": "layers/leaf05.png"
+    },
+    {
+      "id": "leaf06",
+      "name": "Лиана 6",
+      "x": 549,
+      "y": 292,
+      "w": 25,
+      "h": 54,
+      "depth": 51,
+      "pivot": [
+        561,
+        293
+      ],
+      "wind": -5.4,
+      "phase": 4.25,
+      "src": "layers/leaf06.png"
+    },
+    {
+      "id": "leaf07",
+      "name": "Лиана 7",
+      "x": 698,
+      "y": 238,
+      "w": 24,
+      "h": 125,
+      "depth": 51,
+      "pivot": [
+        710,
+        239
+      ],
+      "wind": 5.4,
+      "phase": 5.1,
+      "src": "layers/leaf07.png"
+    },
+    {
+      "id": "leaf08",
+      "name": "Лиана 8",
+      "x": 796,
+      "y": 190,
+      "w": 31,
+      "h": 103,
+      "depth": 51,
+      "pivot": [
+        812,
+        191
+      ],
+      "wind": -4.2,
+      "phase": 5.95,
+      "src": "layers/leaf08.png"
+    },
+    {
+      "id": "leaf09",
+      "name": "Лиана 9",
+      "x": 924,
+      "y": 65,
+      "w": 24,
+      "h": 86,
+      "depth": 51,
+      "pivot": [
+        937,
+        66
+      ],
+      "wind": 4.3,
+      "phase": 6.8,
+      "src": "layers/leaf09.png"
+    },
+    {
+      "id": "leaf10",
+      "name": "Лиана 10",
+      "x": 1232,
+      "y": 40,
+      "w": 31,
+      "h": 174,
+      "depth": 51,
+      "pivot": [
+        1247,
+        41
+      ],
+      "wind": 3.2,
+      "phase": 7.6499999999999995,
+      "src": "layers/leaf10.png"
+    },
+    {
+      "id": "leaf11",
+      "name": "Лиана 11",
+      "x": 1384,
+      "y": 71,
+      "w": 21,
+      "h": 109,
+      "depth": 51,
+      "pivot": [
+        1394,
+        72
+      ],
+      "wind": 4,
+      "phase": 8.5,
+      "src": "layers/leaf11.png"
+    },
+    {
+      "id": "leaf12",
+      "name": "Лиана 12",
+      "x": 1286,
+      "y": 318,
+      "w": 21,
+      "h": 68,
+      "depth": 51,
+      "pivot": [
+        1296,
+        319
+      ],
+      "wind": -4.8,
+      "phase": 9.35,
+      "src": "layers/leaf12.png"
+    },
+    {
+      "id": "leaf13",
+      "name": "Лиана 13",
+      "x": 1336,
+      "y": 312,
+      "w": 20,
+      "h": 113,
+      "depth": 51,
+      "pivot": [
+        1346,
+        313
+      ],
+      "wind": 4,
+      "phase": 10.2,
+      "src": "layers/leaf13.png"
+    },
+    {
+      "id": "leaf14",
+      "name": "Лиана 14",
+      "x": 1483,
+      "y": 385,
+      "w": 28,
+      "h": 91,
+      "depth": 51,
+      "pivot": [
+        1496,
+        386
+      ],
+      "wind": 4.2,
+      "phase": 11.049999999999999,
+      "src": "layers/leaf14.png"
+    },
+    {
+      "id": "11_mill",
+      "name": "Левый маховик",
+      "x": -85,
+      "y": 593,
+      "w": 472,
+      "h": 472,
+      "depth": 51,
+      "pivot": [
+        151,
+        829
+      ],
+      "rock": -4.2,
+      "src": "layers/11_mill.png"
+    },
+    {
+      "id": "12_mill",
+      "name": "Правый маховик",
+      "x": 1250,
+      "y": 649,
+      "w": 382,
+      "h": 382,
+      "depth": 51,
+      "pivot": [
+        1441,
+        840
+      ],
+      "rock": 3.7,
+      "src": "layers/12_mill.png"
+    },
+    {
+      "id": "16_front",
+      "name": "Травы на переднем плане",
+      "x": 0,
+      "y": 640,
+      "w": 1672,
+      "h": 301,
+      "depth": 63,
+      "src": "layers/16_front.png"
+    },
+    {
+      "id": "nearLight",
+      "name": "Светлячки",
+      "src": "layers/nearLight.png",
+      "x": 264,
+      "y": 419,
+      "w": 1342,
+      "h": 415,
+      "depth": 61,
+      "procedural": true
+    }
+  ]
+}

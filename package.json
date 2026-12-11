@@ -5,15 +5,21 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "editor": "vite --config editor/vite.config.ts",
+    "build": "npm run typecheck && vite build",
+    "build:editor": "vite build --config editor/vite.config.ts",
+    "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "offline": "npm run build && node scripts/make-offline.mjs"
   },
   "dependencies": {
-    "phaser": "^3.80.0",
+    "@dimforge/rapier2d-deterministic-compat": "^0.19.0",
+    "pixi.js": "^8.17.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@types/node": "^22.10.0",
     "typescript": "^5.7.0",
     "vite": "^6.0.0",
     "vitest": "^5.0.0"

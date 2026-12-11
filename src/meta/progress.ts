@@ -1,25 +1,37 @@
-const STORAGE_KEY = 'badland-clone-progress-v1';
+import { z } from 'zod';
+import { SaveStore, type StorageBackend } from '../core/storage/SaveStore';
 
-export interface Progress {
-  unlocked: string[];
-  eggs: Record<string, number>;
+const ProgressSchema = z.object({
+  unlocked: z.array(z.string()),
+  eggs: z.record(z.string(), z.number().int().nonnegative()),
+});
+
+export type Progress = z.infer<typeof ProgressSchema>;
+
+const defaults = (): Progress => ({ unlocked: ['level-01'], eggs: {} });
+
+export function createProgressStore(backend?: StorageBackend): SaveStore<Progress> {
+  return new SaveStore<Progress>({
+    key: 'darkenergy:progress',
+    version: 2,
+    schema: ProgressSchema,
+    defaults,
+    migrations: {
+      // v1 — объект без конверта из ключа badland-clone-progress-v1.
+      1: (data) => ({ ...defaults(), ...(data as Partial<Progress>) }),
+    },
+    legacy: [{ key: 'badland-clone-progress-v1', version: 1 }],
+    ...(backend ? { backend } : {}),
+  });
 }
 
-const DEFAULT_PROGRESS: Progress = {
-  unlocked: ['level-01'],
-  eggs: {},
-};
+let store: SaveStore<Progress> | undefined;
+const progressStore = (): SaveStore<Progress> => (store ??= createProgressStore());
 
 export function loadProgress(): Progress {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_PROGRESS };
-    return { ...DEFAULT_PROGRESS, ...(JSON.parse(raw) as Partial<Progress>) };
-  } catch {
-    return { ...DEFAULT_PROGRESS };
-  }
+  return progressStore().load();
 }
 
 export function saveProgress(progress: Progress): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  progressStore().save(progress);
 }
