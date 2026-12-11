@@ -25,6 +25,7 @@ export interface RunSummary {
 export interface GameEvents {
   'run:finished': RunSummary;
   'flight:input': { kind: 'flap' | 'hold' };
+  'flight:position': { levelId: string; x: number };
   'hud:update': HudSnapshot;
   'group:changed': { size: number };
   'clone:died': { x: number; y: number };

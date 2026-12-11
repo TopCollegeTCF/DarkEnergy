@@ -1,6 +1,7 @@
 import type { GameEventBus, RunSummary } from '../../core/Events';
 import { LEVEL_IDS, loadLevel } from '../../levels/loader';
 import { canFly, nextRoute, formatFlightTime } from './navigation';
+import { firstFlightCue, type FirstFlightCue } from './firstFlight';
 import { recordFlight, type FlightRecord } from './flightLog';
 import { strings, type Language } from './strings';
 import city0 from './art/city-0.webp';
@@ -26,7 +27,8 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
   let route: Route = { screen: 'menu' };
   let language: Language = 'ru';
   let tips = true;
-  let hinted = false;
+  let shownCue: FirstFlightCue | undefined;
+  let passedIntro = false;
   let last: RunSummary | undefined;
   const scenery = el('div', '', 'de-scenery');
   scenery.setAttribute('aria-hidden', 'true');
@@ -69,6 +71,8 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
       stop();
     }
     route = next;
+    shownCue = undefined;
+    passedIntro = false;
     render();
     if (next.screen === 'game') {
       stage.focus({ preventScroll: true });
@@ -84,12 +88,7 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     app.dataset.screen = s;
     if (s === 'game') {
       app.replaceChildren();
-      if (tips && !hinted && route.screen === 'game' && route.id === LEVEL_IDS[0]) {
-        const hint = el('div', t.flap, 'de-hint');
-        hint.id = 'flight-hint';
-        hint.setAttribute('role', 'status');
-        app.append(hint);
-      }
+      if (tips && route.screen === 'game' && route.id === 'level-01') showHint(t.flap);
       return;
     }
     if (!app.contains(scenery)) app.replaceChildren(scenery);
@@ -176,22 +175,45 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     }
     queueMicrotask(() => { if (route.screen === 'game' && last === data) goTo({ screen: 'result' }); });
   }
+  function showHint(label: string) {
+    const hint = app.querySelector('#flight-hint') ?? el('div', '', 'de-hint');
+    hint.id = 'flight-hint';
+    hint.setAttribute('role', 'status');
+    hint.textContent = label;
+    if (!app.contains(hint)) app.append(hint);
+  }
   function flight({ kind }: { kind: 'flap' | 'hold' }) {
-    const hint = app.querySelector('#flight-hint');
-    if (!hint) return;
-    if (kind === 'flap') hint.textContent = strings[language].hold;
-    else { hinted = true; hint.remove(); }
+    if (!tips || route.screen !== 'game' || route.id !== 'level-01' || passedIntro) return;
+    if (kind === 'flap') showHint(strings[language].hold);
+    else {
+      passedIntro = true;
+      app.querySelector('#flight-hint')?.remove();
+    }
+  }
+  function position({ levelId, x }: { levelId: string; x: number }) {
+    if (!tips || route.screen !== 'game' || route.id !== levelId || levelId !== 'level-01') return;
+    if (!passedIntro && x >= 690) {
+      passedIntro = true;
+      app.querySelector('#flight-hint')?.remove();
+    }
+    const cue = firstFlightCue(x);
+    if (cue === shownCue) return;
+    shownCue = cue;
+    if (cue) showHint(strings[language].firstFlight[cue]);
+    else app.querySelector('#flight-hint')?.remove();
   }
   function shortcuts(event: KeyboardEvent) {
     if (event.key === 'Escape' && !event.repeat && route.screen !== 'game' && route.screen !== 'menu') goTo({ screen: 'menu' });
   }
   const offFinish = bus.on('run:finished', finish);
   const offFlight = bus.on('flight:input', flight);
+  const offPosition = bus.on('flight:position', position);
   document.addEventListener('keydown', shortcuts);
   render();
   return () => {
     offFinish();
     offFlight();
+    offPosition();
     document.removeEventListener('keydown', shortcuts);
     app.replaceChildren();
     delete app.dataset.screen;

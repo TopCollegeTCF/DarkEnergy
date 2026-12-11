@@ -152,7 +152,10 @@ export class GameScene implements Scene {
   update(deltaMs: number, alpha: number): void {
     const playing = this.phase.is('playing');
     const leader = this.group.first;
-    if (playing && leader) this.cameraRig.update(deltaMs, leader.velocityX, this.group.spread);
+    if (playing && leader) {
+      this.cameraRig.update(deltaMs, leader.velocityX, this.group.spread);
+      if (this.selectedLevel) this.engine.events.emit('flight:position', { levelId: this.selectedLevel, x: leader.x });
+    }
     this.levelRuntime.update(deltaMs);
 
     let renderX = 0;

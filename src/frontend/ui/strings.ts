@@ -1,6 +1,7 @@
 export type Language = 'ru' | 'en';
 export const strings = {
   ru: {
+    firstFlight: { climb: 'Удерживай, чтобы перелететь преграду', drop: 'Отпусти, чтобы проскользнуть под балкой', gate: 'Пройди между створками. Яйцо отмечает проход' },
     play: 'Играть', levels: 'Уровни', settings: 'Настройки', back: 'Назад',
     title: 'Планета железа', level: 'Первый полёт', levelList: 'Выбери маршрут',
     flight: 'Пробел или касание', language: 'Язык интерфейса', tips: 'Подсказки полёта',
@@ -12,6 +13,7 @@ export const strings = {
     locked: 'Сначала пройди предыдущий маршрут',
   },
   en: {
+    firstFlight: { climb: 'Hold to climb over the barrier', drop: 'Release to glide under the beam', gate: 'Fly between the gates. The egg marks the gap' },
     play: 'Play', levels: 'Levels', settings: 'Settings', back: 'Back',
     title: 'Planet of Iron', level: 'First Flight', levelList: 'Choose your route',
     flight: 'Space or tap', language: 'Interface language', tips: 'Flight hints',
