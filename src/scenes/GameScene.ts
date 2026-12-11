@@ -61,6 +61,7 @@ export class GameScene implements Scene {
   private elapsedMs = 0;
   private heldMs = 0;
   private showedHold = false;
+  private paused = false;
 
   /** Without a selected ID, retain the editor's direct play-test flow. */
   constructor(private readonly selectedLevel?: string) {}
@@ -75,6 +76,16 @@ export class GameScene implements Scene {
     this.phase = new PhaseMachine<GamePhase>('playing', (next, previous) => {
       engine.events.emit('phase:changed', { phase: next, previous });
     });
+    this.paused = false;
+    ctx.onDispose(engine.events.on('game:pause', () => {
+      if (!this.phase.is('playing')) return;
+      this.paused = true;
+      this.flap?.setEnabled(false);
+    }));
+    ctx.onDispose(engine.events.on('game:resume', () => {
+      this.paused = false;
+      this.flap?.setEnabled(true);
+    }));
 
     this.world = new PhysicsWorld({ gravityY: PHYSICS.gravity, pixelsPerMeter: PHYSICS.pixelsPerMeter });
     ctx.onDispose(() => this.world.destroy());
@@ -127,7 +138,7 @@ export class GameScene implements Scene {
   }
 
   fixedUpdate(stepMs: number): void {
-    if (!this.phase.is('playing')) return;
+    if (this.paused || !this.phase.is('playing')) return;
     this.elapsedMs += stepMs;
     this.flap.step();
     if (!this.showedHold) {
@@ -153,6 +164,7 @@ export class GameScene implements Scene {
   }
 
   update(deltaMs: number, alpha: number): void {
+    if (this.paused) return;
     const playing = this.phase.is('playing');
     const leader = this.group.first;
     if (playing && leader) {

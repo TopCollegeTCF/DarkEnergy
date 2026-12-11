@@ -50,6 +50,8 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
   let shownCue: FirstFlightCue | undefined;
   let passedIntro = false;
   let last: RunSummary | undefined;
+  let paused = false;
+  let activeLevelId: string | undefined;
   const scenery = el('div', '', 'de-scenery');
   scenery.setAttribute('aria-hidden', 'true');
   city.forEach((src, i) => {
@@ -98,6 +100,8 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
       stop();
     }
     route = next;
+    paused = false;
+    activeLevelId = next.screen === 'game' ? next.id : undefined;
     shownCue = undefined;
     passedIntro = false;
     render();
@@ -115,7 +119,12 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     app.dataset.screen = s;
     if (s === 'game') {
       app.replaceChildren();
-      if (tips && route.screen === 'game' && route.id === 'level-01') showHint(t.flap);
+      const pauseButton = button('Ⅱ', () => setPaused(true), 'de-pause-trigger');
+      pauseButton.setAttribute('aria-label', 'Пауза');
+      pauseButton.title = 'Пауза (Esc)';
+      app.append(pauseButton);
+      if (paused) renderPause();
+      if (tips && route.screen === 'game' && route.id === 'level-01' && !paused) showHint(t.flap);
       return;
     }
     if (!app.contains(scenery)) app.replaceChildren(scenery);
@@ -196,6 +205,43 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });
   }
+  function setPaused(value: boolean) {
+    if (route.screen !== 'game' || paused === value) return;
+    paused = value;
+    bus.emit(value ? 'game:pause' : 'game:resume', {});
+    if (value) app.querySelector('#flight-hint')?.remove();
+    render();
+    if (value) app.querySelector<HTMLButtonElement>('.de-pause-panel button')?.focus();
+    else app.querySelector<HTMLButtonElement>('.de-pause-trigger')?.focus();
+  }
+  function renderPause() {
+    const overlay = el('div', '', 'de-pause-overlay');
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Игра на паузе');
+    const panel = el('section', '', 'de-pause-panel');
+    panel.append(el('p', 'DARK ENERGY', 'de-eyebrow'), el('h1', 'Пауза'));
+    panel.append(
+      button('Продолжить', () => setPaused(false), 'primary'),
+      button('Начать заново', () => {
+        const id = activeLevelId;
+        if (!id) return;
+        bus.emit('game:resume', {});
+        stop();
+        paused = false;
+        route = { screen: 'game', id };
+        play(id);
+        render();
+      }),
+      button('В главное меню', () => {
+        bus.emit('game:resume', {});
+        paused = false;
+        goTo({ screen: 'menu' });
+      }),
+    );
+    overlay.append(panel);
+    app.append(overlay);
+  }
   function finish(data: RunSummary) {
     if (route.screen !== 'game' || route.id !== data.levelId) return;
     last = data;
@@ -246,7 +292,13 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     else app.querySelector('#flight-hint')?.remove();
   }
   function shortcuts(event: KeyboardEvent) {
-    if (event.key === 'Escape' && !event.repeat && route.screen !== 'game' && route.screen !== 'menu') goTo({ screen: 'menu' });
+    if (event.key !== 'Escape' || event.repeat) return;
+    if (route.screen === 'game') {
+      event.preventDefault();
+      setPaused(!paused);
+    } else if (route.screen !== 'menu') {
+      goTo({ screen: 'menu' });
+    }
   }
   const offFinish = bus.on('run:finished', finish);
   const offFlight = bus.on('flight:input', flight);
@@ -254,6 +306,7 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
   document.addEventListener('keydown', shortcuts);
   render();
   return () => {
+    if (paused) bus.emit('game:resume', {});
     offFinish();
     offFlight();
     offPosition();

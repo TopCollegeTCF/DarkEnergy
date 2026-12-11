@@ -23,6 +23,8 @@ export interface RunSummary {
 }
 
 export interface GameEvents {
+  'game:pause': Record<string, never>;
+  'game:resume': Record<string, never>;
   'run:finished': RunSummary;
   'flight:input': { kind: 'flap' | 'hold' };
   'flight:position': { levelId: string; x: number };
