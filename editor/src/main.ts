@@ -1,6 +1,6 @@
 import './editor.css';
-import { POWERUP_COLORS } from '../../src/gameplay/powerups';
-import { HAZARD_TYPES, LevelSchema, POWER_UP_TYPES, THEMES, type Level } from '../../src/levels/schema';
+import { POWERUP_COLORS } from '../../src/backend/engine/gameplay/powerups';
+import { HAZARD_TYPES, LevelSchema, POWER_UP_TYPES, THEMES, type Level } from '../../src/game/levels/schema';
 import { listProjectLevels, saveProjectLevel } from './api';
 import {
   addObject, cloneLevel, createEmptyLevel, duplicateObject, hitResizeHandle, hitTest, History,
@@ -304,7 +304,7 @@ async function saveToProject(): Promise<boolean> {
     await saveProjectLevel(level);
     dirty = false;
     localStorage.removeItem(DRAFT_KEY);
-    setStatus(`Сохранено в src/levels/data/${level.id}.json — запущенная игра перезагрузит уровень`, 'ok');
+    setStatus(`Сохранено в src/game/levels/data/${level.id}.json — запущенная игра перезагрузит уровень`, 'ok');
     await refreshProjectList(level.id);
     return true;
   } catch (error) {

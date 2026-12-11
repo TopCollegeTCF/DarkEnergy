@@ -1,0 +1,31 @@
+import { GARDEN_MODE } from '../../../game/animations/gardenMode';
+import { GLASS_ART, GLASS_URL } from '../../../game/animations/GlassDuo';
+import { createTextures } from '../../../game/animations/textures';
+import type { Scene, SceneContext } from '../../../backend/engine/core/scene/Scene';
+
+async function loadImage(url: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  return image;
+}
+
+/** Загрузка ресурсов и запуск игровых сцен. */
+export class BootScene implements Scene {
+  create(ctx: SceneContext): void {
+    const { engine } = ctx;
+    createTextures(engine);
+    const ready = GARDEN_MODE
+      ? loadImage(GLASS_URL).then((image) => { engine.images.set(GLASS_ART, image); })
+      : Promise.resolve();
+
+    void ready.then(() => {
+      // HUD подписывается на hud:update раньше, чем Game отправит первое состояние.
+      if (!GARDEN_MODE) ctx.scenes.start('HUD');
+      ctx.scenes.start('Game');
+      ctx.scenes.stop('Boot');
+    }, (error: unknown) => {
+      console.error('[boot] не удалось загрузить ресурсы', error);
+    });
+  }
+}

@@ -1,4 +1,4 @@
-import { LevelSchema, type Level } from '../../src/levels/schema';
+import { LevelSchema, type Level } from '../../src/game/levels/schema';
 
 /** Клиент REST-плагина tools/vite/levels.ts (работает только в dev-сервере редактора). */
 

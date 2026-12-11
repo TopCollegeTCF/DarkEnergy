@@ -1,11 +1,11 @@
 import './game/garden.css';
-import { ForestAtmosphere } from './art/ForestAtmosphere';
-import { GARDEN_MODE } from './art/gardenMode';
-import { Engine } from './core/Engine';
-import { engineOptions } from './game/config';
-import { BootScene } from './scenes/BootScene';
-import { GameScene } from './scenes/GameScene';
-import { HUDScene } from './scenes/HUDScene';
+import { ForestAtmosphere } from './game/animations/ForestAtmosphere';
+import { GARDEN_MODE } from './game/animations/gardenMode';
+import { Engine } from './backend/engine/core/Engine';
+import { engineOptions } from './app/config';
+import { BootScene } from './frontend/ui/scenes/BootScene';
+import { GameScene } from './backend/engine/scenes/GameScene';
+import { HUDScene } from './frontend/ui/scenes/HUDScene';
 
 document.documentElement.dataset.presentation = GARDEN_MODE ? 'garden' : 'classic';
 const world = document.querySelector<HTMLElement>('#world')!;

@@ -1,6 +1,6 @@
 import {
   HAZARD_TYPES, POWER_UP_TYPES, type HazardType, type Level, type PowerUpType,
-} from '../../src/levels/schema';
+} from '../../src/game/levels/schema';
 
 /**
  * Модель редактора без DOM: выбор, перемещение, изменение размеров,

@@ -1,5 +1,5 @@
-import { POWERUP_COLORS } from '../../src/gameplay/powerups';
-import type { Level } from '../../src/levels/schema';
+import { POWERUP_COLORS } from '../../src/backend/engine/gameplay/powerups';
+import type { Level } from '../../src/game/levels/schema';
 import { allRefs, boxOf, isResizable, type Ref } from './model';
 
 export interface ViewCamera {
