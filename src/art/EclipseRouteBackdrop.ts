@@ -1,4 +1,6 @@
 import { colorForeground } from './colorForeground';
+import { loadMistSprite, mistSpriteIds, type MistSprite } from './MistApprovedArt';
+import mistPlacements from './mist-approved/placements.json';
 import skyUrl from './eclipse-route/sky.webp?inline';
 import farUrl from './eclipse-route/far.webp?inline';
 import middleUrl from './eclipse-route/middle.webp?inline';
@@ -6,11 +8,12 @@ import nearUrl from './eclipse-route/near.webp?inline';
 import foliageUrl from './eclipse-route/foreground.webp?inline';
 
 const HEIGHT = 540;
+const FOREGROUND_DEPTH = 0.92;
 const theme = [
   { url: farUrl, width: 2200, depth: 0.18 },
   { url: middleUrl, width: 2900, depth: 0.37 },
   { url: nearUrl, width: 3900, depth: 0.64 },
-  { url: foliageUrl, width: 5000, depth: 0.92, color: true },
+  { url: foliageUrl, width: 5000, depth: FOREGROUND_DEPTH, color: true },
 ];
 
 async function load(url: string): Promise<HTMLImageElement> {
@@ -20,15 +23,20 @@ async function load(url: string): Promise<HTMLImageElement> {
   return img;
 }
 
-/** Five layers made exclusively from the Eclipse City v3 pack including its original sky. */
+/** Five Eclipse City layers, with approved painted props on the closest plane. */
 export class EclipseRouteBackdrop {
   private sky?: HTMLImageElement;
+  private readonly approved = new Map<MistSprite, HTMLImageElement>();
   private strips: (HTMLImageElement | HTMLCanvasElement)[] = [];
 
   async load(): Promise<void> {
+    const approved = Promise.allSettled(mistSpriteIds.map(async id => {
+      this.approved.set(id, await loadMistSprite(id));
+    }));
     try {
       const [sky, ...strips] = await Promise.all([load(skyUrl), ...theme.map(p => load(p.url))]);
       this.strips = strips.map((image, i) => theme[i]?.color ? colorForeground(image, 'garden') : image);
+      await approved;
       this.sky = sky;
     } catch {
       // Keep the existing gardens backdrop if an image could not be decoded.
@@ -64,6 +72,18 @@ export class EclipseRouteBackdrop {
       // Crop to the viewport rather than painting the full atlas each frame.
       ctx.drawImage(img, shift * ratio, 0, shown * ratio, img.height, 0, 0, shown, HEIGHT);
     });
+    // Paint the finalized artwork after the tinted silhouettes, at the same parallax speed.
+    const foregroundShift = Math.max(0, x * FOREGROUND_DEPTH);
+    ctx.save();
+    for (const prop of mistPlacements) {
+      const sprite = this.approved.get(prop.sprite as MistSprite);
+      const left = prop.left - foregroundShift;
+      if (!sprite || left + prop.width <= 0 || left >= width) continue;
+      const height = prop.width * sprite.naturalHeight / sprite.naturalWidth;
+      ctx.globalAlpha = prop.opacity;
+      ctx.drawImage(sprite, left, prop.bottom - height, prop.width, height);
+    }
+    ctx.restore();
     ctx.resetTransform();
     return true;
   }
