@@ -9,6 +9,41 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
 #shell { position: absolute; inset: 0; z-index: 2; }
 #shell:not([data-screen]) { display: none; }
 #shell[data-screen="game"] { pointer-events: none; }
+.de-game-tools {
+  position: absolute; inset: 14px 14px auto auto; display: flex; align-items: center; gap: 7px;
+}
+.de-game-tools .de-button, .de-egg-count {
+  padding: 6px 11px; border: 1px solid var(--edge); border-radius: 6px; background: #211728dc;
+}
+.de-game-tools .de-button { pointer-events: auto; }
+.de-egg-flight {
+  position: fixed; top: -6px; left: -5px; width: 10px; height: 13px;
+  border-radius: 50%; background: #fff1bd; box-shadow: 0 0 12px #ffbc83;
+}
+.de-pause {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  pointer-events: auto; background: #110b1b9c; animation: de-veil .22s ease-out both;
+}
+.de-pause .de-panel {
+  padding: 24px; border: 1px solid var(--edge); border-radius: 9px; background: #211728;
+  animation: de-pause-slide .22s ease-out both;
+}
+.de-pause button + button { margin-inline-start: 8px; }
+.de-unlocked { animation: de-unlock .56s ease-out both; }
+.de-open-lock { display: inline-block; animation: de-reveal .55s ease-out both; }
+.de-result-eggs { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0 15px; }
+.de-result-eggs:empty { display: none; }
+.de-result-egg {
+  width: 10px; height: 13px; border-radius: 50%; background: #fff1bd;
+  box-shadow: 0 0 7px #ffbc83; animation: de-reveal .22s ease-out both;
+}
+@keyframes de-reveal { from { opacity: 0; transform: translateY(7px) scale(.65); } }
+@keyframes de-pause-slide { from { transform: translateY(28px); } }
+@keyframes de-veil { from { opacity: 0; } }
+@keyframes de-unlock {
+  from { box-shadow: inset 0 0 30px #eca3ec66; transform: translateY(5px); }
+  to { box-shadow: inset 0 0 0 transparent; }
+}
 .de-scenery { position: absolute; inset: 0; overflow: hidden; background: #221528; }
 .de-scenery img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
@@ -62,7 +97,7 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
   transition: background .16s, border-color .16s, transform .16s, filter .16s;
 }
 .de-button:hover { background: #402b4b; border-color: #e8c0eb; transform: translateY(-2px); }
-.de-button:active { transform: none; }
+.de-button:active { transform: scale(.97); }
 .de-button:focus-visible { outline: 2px solid #fff0fb; outline-offset: 3px; }
 .de-button.primary { background: #e9b0d7; color: #24122b; border-color: #f9d1ef; }
 .de-button.primary:hover { background: #ffd5f2; }

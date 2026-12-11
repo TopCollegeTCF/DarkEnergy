@@ -25,6 +25,7 @@ export class Camera {
   scrollX = 0;
   scrollY = 0;
   zoom = 1;
+  animationPaused = false;
   readonly followOffset: Point = { x: 0, y: 0 };
   readonly lerp: Point = { x: 1, y: 1 };
   readonly shakeOffset: Point = { x: 0, y: 0 };
@@ -81,7 +82,13 @@ export class Camera {
     this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
   }
 
+  clearShake(): void {
+    this.shakeLeft = this.shakeIntensity = 0;
+    this.shakeOffset.x = this.shakeOffset.y = 0;
+  }
+
   update(deltaMs: number): void {
+    if (this.animationPaused) return;
     const target = this.target;
     if (target) {
       const kx = frameLerp(this.lerp.x, deltaMs);

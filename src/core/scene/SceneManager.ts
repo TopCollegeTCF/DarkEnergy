@@ -51,13 +51,15 @@ export class SceneManager {
   }
 
   fixedUpdate(stepMs: number, step: number): void {
-    this.each((entry) => entry.scene.fixedUpdate?.(stepMs, step));
+    this.each((entry) => { if (!entry.ctx.paused) entry.scene.fixedUpdate?.(stepMs, step); });
   }
 
   update(deltaMs: number, alpha: number): void {
     this.each((entry) => {
-      entry.ctx.scheduler.update(deltaMs);
-      entry.scene.update?.(deltaMs, alpha);
+      if (entry.ctx.paused) return;
+      const animationDelta = deltaMs * entry.ctx.animationRate;
+      entry.ctx.scheduler.update(animationDelta);
+      entry.scene.update?.(animationDelta, alpha);
     });
   }
 

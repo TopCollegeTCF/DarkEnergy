@@ -16,6 +16,7 @@ export const POWER_UP_TYPES = [
   'bouncy',
   'roll-cw',
   'roll-ccw',
+  'cube',
 ] as const;
 export type PowerUpType = (typeof POWER_UP_TYPES)[number];
 
@@ -28,6 +29,7 @@ export const HAZARD_TYPES = [
   'rock',
   'freeze',
   'flame',
+  'spike-launcher',
 ] as const;
 export type HazardType = (typeof HAZARD_TYPES)[number];
 
@@ -50,6 +52,7 @@ export const HazardSchema = z.object({
   y: z.number(),
   width: z.number().positive().optional(),
   height: z.number().positive().optional(),
+  warningMs: z.number().positive().optional(),
 });
 
 export const PowerUpSchema = z.object({

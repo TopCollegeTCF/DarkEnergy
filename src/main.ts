@@ -21,6 +21,14 @@ async function boot() {
 
   const requested = new URLSearchParams(location.search).get('level');
   const editorPreview = requested !== null && LEVEL_IDS.includes(requested);
+  let previewPaused = false;
+  const pausePreview = (event: KeyboardEvent): void => {
+    if (event.code !== 'Escape' || event.repeat || !engine.scenes.isRunning('Game')) return;
+    previewPaused = !previewPaused;
+    world.toggleAttribute('data-preview-paused', previewPaused);
+    engine.events.emit('game:pause', { paused: previewPaused });
+  };
+  if (editorPreview) document.addEventListener('keydown', pausePreview);
   let selectedLevel: string | undefined;
   let unmountShell: (() => void) | undefined;
 
@@ -55,6 +63,7 @@ async function boot() {
   if (import.meta.hot) {
     import.meta.hot.dispose(() => {
       unmountShell?.();
+      document.removeEventListener('keydown', pausePreview);
       engine.destroy();
       backdrop?.destroy();
     });

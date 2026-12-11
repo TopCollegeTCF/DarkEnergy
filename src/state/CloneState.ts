@@ -60,6 +60,9 @@ export function applyPowerUp(state: CloneState, type: PowerUpType): void {
     case 'roll-ccw':
       state.roll = -1;
       break;
+    case 'cube':
+      state.isCube = !state.isCube;
+      break;
     case 'duplicate':
     case 'super-clone':
       // Размножение обрабатывается в CloneGroup (нужен доступ к сцене).

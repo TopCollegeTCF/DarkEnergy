@@ -48,6 +48,7 @@ export class GardenPresentation {
   private time = 0;
   private hasSatelliteCenter = false;
   private members: readonly Clony[] = [];
+  private lastMotion?: CameraMotion;
 
   constructor(
     scene: SceneContext,
@@ -77,7 +78,7 @@ export class GardenPresentation {
     this.machinery.step(delta, members);
   }
 
-  update(members: readonly Clony[], delta: number, playing: boolean): void {
+  update(members: readonly Clony[], delta: number, playing: boolean, rate: number): void {
     this.members = members;
     this.time += delta;
     this.firstFlight?.update(delta);
@@ -106,7 +107,10 @@ export class GardenPresentation {
       travel: clamp01(view.x / Math.max(1, this.level.width - view.width)),
       height: leader ? clamp01(leader.pose.y / this.level.height) : 0.5,
       frozen: !playing,
+      rate,
+      theme: this.level.theme,
     };
+    this.lastMotion = motion;
     this.engine.events.emit('atmosphere:frame', motion);
 
     for (const member of members) {
@@ -114,6 +118,10 @@ export class GardenPresentation {
         this.shells.set(member, new GlassSurface(this.glassImage, 'robot'));
       }
     }
+  }
+
+  setPaused(paused: boolean): void {
+    if (this.lastMotion) this.engine.events.emit('atmosphere:frame', { ...this.lastMotion, paused });
   }
 
   activateStation(): void {
@@ -163,7 +171,7 @@ export class GardenPresentation {
     if (refresh && extras) this.refreshCursor += Math.min(extras, 5);
     const render = (
       shell: GlassSurface, wx: number, wy: number, size: number, optics: boolean,
-      stretchX = 1, stretchY = 1, rotation = 0, opacity = 1, shatter = 0,
+      stretchX = 1, stretchY = 1, rotation = 0, opacity = 1, shatter = 0, cube = 0, effect = '',
     ) => {
       // Та же камера, что у Pixi: follow, zoom и shake уже учтены.
       const screen = renderer.worldToClient(wx, wy, 1, this.screenPoint);
@@ -182,6 +190,20 @@ export class GardenPresentation {
       ctx.rotate(rotation);
       ctx.globalAlpha = opacity;
       shell.paint(ctx, 0, 0, w * stretchX, h * stretchY);
+      if (cube > 0.02) {
+        ctx.strokeStyle = `rgba(173, 228, 255, ${cube * 0.84})`;
+        ctx.lineWidth = Math.max(1, w * 0.028);
+        ctx.beginPath();
+        ctx.roundRect(-w * 0.45, -h * 0.45, w * 0.9, h * 0.9, w * (0.32 - 0.27 * cube));
+        ctx.stroke();
+      }
+      if (effect) {
+        ctx.strokeStyle = effect;
+        ctx.lineWidth = Math.max(1, w * 0.033);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, w * 0.46 * stretchX, h * 0.46 * stretchY, 0, 0.1, effect.startsWith('#92') ? 3.05 : 6.1);
+        ctx.stroke();
+      }
       ctx.restore();
 
       if (shatter > 0) {
@@ -212,7 +234,8 @@ export class GardenPresentation {
       const optics = refresh && (i === 0 || (i - 1 - start + extras) % extras < 5);
       const { x, y, scaleX, scaleY, rotation } = member.pose;
       render(this.shells.get(member)!, x, y, GARDEN_ROBOT_DIAMETER * member.pose.size,
-        optics, scaleX, scaleY, rotation, member.pose.alpha);
+        optics, scaleX, scaleY, rotation, member.pose.alpha, 0, member.pose.cube,
+        member.state.sticky ? '#92efc4' : member.state.bouncy ? '#ffb983' : '');
     }
     if (leader) {
       const radius = satelliteOrbitRadius(leader.pose.size) * leader.pose.alpha;

@@ -1,10 +1,11 @@
-import { Sprite, type Texture } from 'pixi.js';
+import { Graphics, Sprite, type Texture } from 'pixi.js';
 import { CATEGORY_CLONE, CLONE_FILTER } from '../core/Collision';
 import { clamp, Ease, lerp } from '../core/math';
 import type { PhysicsBody, PhysicsWorld } from '../core/physics/PhysicsWorld';
 import { FIXED_STEP_S } from '../core/PhysicsClock';
 import type { SceneContext } from '../core/scene/Scene';
 import { PHYSICS } from '../game/config';
+import { animationFrames, frameIndex, timing } from '../game/animations/animations';
 import { limitUpwardMotion } from '../game/flightCeiling';
 import type { CloneState } from '../state/CloneState';
 
@@ -24,18 +25,27 @@ export interface ClonyPose {
   scaleY: number;
   rotation: number;
   alpha: number;
+  cube: number;
 }
 
 export class Clony {
   readonly body: PhysicsBody;
   readonly sprite: Sprite;
-  readonly pose: ClonyPose = { x: 0, y: 0, size: 1, scaleX: 1, scaleY: 1, rotation: 0, alpha: 1 };
+  readonly pose: ClonyPose = { x: 0, y: 0, size: 1, scaleX: 1, scaleY: 1, rotation: 0, alpha: 1, cube: 0 };
+  private readonly wings: Sprite;
+  private readonly cubeShell?: Graphics;
+  private readonly idleFrames: readonly Texture[];
+  private readonly flapFrames: readonly Texture[];
+  private readonly phase: number;
+  private age = 0;
+  private spin = 0;
   /** Масса клона размера 1: импульсы считаются от неё, крупный клон тяжелее. */
   private readonly referenceMass: number;
   private flapAge = Infinity;
   private impactAge = Infinity;
   private impactStrength = 0;
   private impactDirection = 0;
+  private wallImpact = false;
   private tilt = 0;
   private sizeAge = Infinity;
   private sizeFrom = 1;
@@ -43,6 +53,7 @@ export class Clony {
   private readonly birthOffset = { x: 0, y: 0 };
   private arrival: Readonly<ClonyPose> | undefined;
   incomingY = 0;
+  incomingX = 0;
 
   constructor(
     ctx: SceneContext,
@@ -70,7 +81,17 @@ export class Clony {
       ccd: true,
       events: true,
     });
+    this.idleFrames = animationFrames(ctx.engine, 'clony_idle');
+    this.flapFrames = animationFrames(ctx.engine, 'clony_flap');
+    this.phase = Math.abs(Math.round(x * 13 + y * 7)) % 6;
+    this.wings = ctx.add('actors', new Sprite(this.idleFrames[0]));
+    this.wings.anchor.set(0.5);
     this.sprite = ctx.add('actors', new Sprite(texture));
+    if (!glass) {
+      this.cubeShell = ctx.add('actors', new Graphics());
+      this.cubeShell.roundRect(-15, -15, 30, 30, 4)
+        .fill({ color: 0xb7d8df, alpha: 0.26 }).stroke({ color: 0xa2e8eb, width: 2 });
+    }
     this.sprite.anchor.set(0.5);
     this.sprite.visible = !glass;
     this.resetPose(x, y);
@@ -91,6 +112,8 @@ export class Clony {
   /** В пул: выключаем тело целиком (не участвует в шаге Rapier), спрайт прячем. */
   deactivate(): void {
     this.sprite.visible = false;
+    this.wings.visible = false;
+    if (this.cubeShell) this.cubeShell.visible = false;
     this.body.setVelocity(0, 0);
     this.body.teleport(PARK, PARK);
     this.body.setEnabled(false);
@@ -103,6 +126,7 @@ export class Clony {
 
   beginStep(): void {
     this.incomingY = this.velocityY;
+    this.incomingX = this.velocityX;
   }
 
   /** Фиксированный шаг: тяга, дрейф вправо, ограничение вертикальной скорости. */
@@ -128,11 +152,12 @@ export class Clony {
     if (motion.velocityY !== this.velocityY) this.body.setVelocityY(motion.velocityY / FIXED_STEP_S);
   }
 
-  impact(direction: number, speed: number): void {
+  impact(direction: number, speed: number, wall = false): void {
     if (speed < 2 || this.impactAge < 90) return;
     this.impactAge = 0;
     this.impactStrength = clamp(speed / 10, 0.3, 1);
     this.impactDirection = direction;
+    this.wallImpact = wall;
   }
 
   emergeFrom(parent: Clony): void {
@@ -150,28 +175,32 @@ export class Clony {
   /** Кадр: интерполяция между шагами физики и «живая» поза (взмах, удар, рождение). */
   render(alpha: number, delta: number): void {
     const dt = Math.min(delta, 50);
+    this.age += dt;
+    this.spin += this.state.roll * dt * 0.008;
     this.flapAge += dt;
     this.impactAge += dt;
     this.sizeAge += dt;
     this.birthAge += dt;
-    const flap = Math.sin(Math.PI * Math.min(this.flapAge / 210, 1));
-    const progress = Math.min(this.impactAge / 260, 1);
+    const flap = Math.sin(Math.PI * Math.min(this.flapAge / timing.clony_flap, 1));
+    const progress = Math.min(this.impactAge / timing.clony_impact, 1);
     const squash = Math.sin(progress * Math.PI * 2) * (1 - progress) ** 2 * this.impactStrength;
     const tiltTarget = clamp(this.velocityY * 0.021, -0.22, 0.22);
     this.tilt = lerp(this.tilt, tiltTarget, 1 - Math.exp(-dt / 85));
 
-    const birth = Ease.cubicOut(Math.min(this.birthAge / 420, 1));
-    const resize = Math.min(this.sizeAge / 430, 1);
+    const age = Math.min(this.birthAge / timing.clony_birth, 1);
+    const birth = Ease.backOut(age, 0.9);
+    const resize = Math.min(this.sizeAge / timing.clony_resize, 1);
     const pose = this.pose;
     pose.size = lerp(this.sizeFrom, this.state.size, Ease.backOut(resize, 1.15));
     pose.x = this.body.lerpX(alpha) + this.birthOffset.x * (1 - birth);
     pose.y = this.body.lerpY(alpha) + this.birthOffset.y * (1 - birth);
-    pose.scaleX = 1 - 0.13 * flap + 0.42 * squash;
-    pose.scaleY = 1 + 0.21 * flap - 0.54 * squash;
-    pose.rotation = this.tilt - 0.12 * flap + 0.16 * squash * this.impactDirection;
+    pose.scaleX = 1 - 0.13 * flap + (this.wallImpact ? -0.54 : 0.42) * squash;
+    pose.scaleY = 1 + 0.21 * flap + (this.wallImpact ? 0.42 : -0.54) * squash;
+    pose.rotation = this.tilt - 0.12 * flap + 0.16 * squash * this.impactDirection + this.spin;
     pose.scaleX *= 0.22 + 0.78 * birth;
     pose.scaleY *= 0.4 + 0.6 * birth;
-    pose.alpha = birth;
+    pose.alpha = clamp(birth, 0, 1);
+    pose.cube = lerp(pose.cube, this.state.isCube ? 1 : 0, 1 - Math.exp(-dt / 85));
     this.drawPose();
   }
 
@@ -218,6 +247,8 @@ export class Clony {
   destroy(): void {
     this.world.removeBody(this.body);
     if (!this.sprite.destroyed) this.sprite.destroy();
+    if (!this.wings.destroyed) this.wings.destroy();
+    this.cubeShell?.destroy();
   }
 
   private drawPose(): void {
@@ -226,6 +257,25 @@ export class Clony {
     sprite.scale.set(pose.size * pose.scaleX, pose.size * pose.scaleY);
     sprite.rotation = pose.rotation;
     sprite.alpha = pose.alpha;
+    sprite.tint = this.state.sticky ? 0x9fe5bc : this.state.bouncy ? 0xffc28e : 0xffffff;
+    const activeFlap = this.flapAge < timing.clony_flap;
+    const frame = activeFlap ? this.flapFrames[frameIndex('clony_flap', this.flapAge)]
+      : this.idleFrames[frameIndex('clony_idle', this.age, this.phase)];
+    if (frame) this.wings.texture = frame;
+    this.wings.visible = Boolean(frame);
+    this.wings.position.copyFrom(sprite.position);
+    const wingSize = (this.glass ? 1.15 : 0.77) * pose.size;
+    this.wings.scale.set(wingSize * pose.scaleX, wingSize * pose.scaleY * (this.velocityY > 2 && !activeFlap ? 0.38 : 1));
+    this.wings.rotation = pose.rotation;
+    this.wings.tint = sprite.tint;
+    this.wings.alpha = pose.alpha * 0.78;
+    if (this.cubeShell) {
+      this.cubeShell.visible = pose.cube > 0.02;
+      this.cubeShell.position.copyFrom(sprite.position);
+      this.cubeShell.scale.copyFrom(sprite.scale);
+      this.cubeShell.rotation = pose.rotation;
+      this.cubeShell.alpha = pose.cube * pose.alpha;
+    }
   }
 
   private resetPose(x: number, y: number): void {
@@ -235,7 +285,10 @@ export class Clony {
     this.birthOffset.x = this.birthOffset.y = 0;
     this.arrival = undefined;
     this.tilt = 0;
+    this.age = this.spin = 0;
+    this.pose.cube = Number(this.state.isCube);
     this.incomingY = 0;
+    this.incomingX = 0;
     this.pose.x = x;
     this.pose.y = y;
     this.render(0, 0);

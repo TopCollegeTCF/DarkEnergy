@@ -47,6 +47,10 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
   const saved = loadSettings();
   let language: Language = saved.language;
   let tips = saved.tips;
+  let shake = saved.shake ?? true;
+  let paused = false;
+  let scoreFrame = 0;
+  let newlyUnlocked: string | undefined;
   let shownCue: FirstFlightCue | undefined;
   let passedIntro = false;
   let last: RunSummary | undefined;
@@ -95,6 +99,7 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
   function goTo(next: Route) {
     if (next.screen === 'game' && !availableToFly(next.id)) return;
     if (route.screen === 'game') {
+      if (paused) setPaused(false);
       stop();
     }
     route = next;
@@ -108,6 +113,7 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
   }
 
   function render() {
+    cancelAnimationFrame(scoreFrame);
     const t = strings[language];
     const s = route.screen;
     document.documentElement.lang = language;
@@ -115,6 +121,11 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     app.dataset.screen = s;
     if (s === 'game') {
       app.replaceChildren();
+      const tools = el('div', '', 'de-game-tools');
+      const eggs = el('span', t.eggs + ': 0', 'de-egg-count');
+      eggs.id = 'flight-eggs';
+      tools.append(eggs, button(t.pause, () => setPaused(true)));
+      app.append(tools);
       if (tips && route.screen === 'game' && route.id === 'level-01') showHint(t.flap);
       return;
     }
@@ -152,17 +163,26 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
           row.append(el('small', `${time}${t.eggs}: ${record.bestEggs}`));
         }
         row.dataset.level = level.id;
+        if (id === newlyUnlocked) {
+          row.classList.add('de-unlocked');
+          const opening = el('span', '🔓', 'de-open-lock');
+          opening.setAttribute('aria-hidden', 'true');
+          row.append(opening);
+        }
         row.disabled = !available;
         list.append(row);
       });
       panel.append(progress, list, button(t.back, () => goTo({ screen: 'menu' })));
+      newlyUnlocked = undefined;
     } else if (s === 'settings') {
       panel.append(el('h1', t.settings));
       const controls = el('div', '', 'de-settings');
       for (const [label, value, change] of [[t.language, language.toUpperCase(), () => { language = language === 'ru' ? 'en' : 'ru'; }],
-        [t.tips, tips ? t.yes : t.no, () => { tips = !tips; }]] as const) {
+        [t.tips, tips ? t.yes : t.no, () => { tips = !tips; }],
+        [t.shake, shake ? t.yes : t.no, () => { shake = !shake; bus.emit('settings:shake', { enabled: shake }); }]] as const) {
         const row = el('div', '', 'de-setting');
-        const b = button(value, () => { change(); saveSettings({ language, tips }); render(); app.querySelectorAll<HTMLButtonElement>('.de-setting button')[label === t.language ? 0 : 1]?.focus(); });
+        const index = controls.childElementCount;
+        const b = button(value, () => { change(); saveSettings({ language, tips, shake }); render(); app.querySelectorAll<HTMLButtonElement>('.de-setting button')[index]?.focus(); });
         b.setAttribute('aria-label', label + ': ' + value);
         row.append(el('span', label), b);
         controls.append(row);
@@ -175,10 +195,36 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
       const next = result.won ? nextRoute(LEVEL_IDS, result.levelId) : undefined;
       panel.append(el('p', levelName(result.levelId), 'de-eyebrow'), el('h1', result.won ? t.won : t.lost));
       const stats = el('div', '', 'de-stats');
+      const eggs = el('div', '', 'de-result-eggs');
+      eggs.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < Math.min(result.eggs, 30); i++) {
+        const egg = el('i', '', 'de-result-egg');
+        egg.style.animationDelay = Math.min(i * 68, 500) + 'ms';
+        eggs.append(egg);
+      }
+      const counters: HTMLElement[] = [];
       for (const [label, value] of [[t.survivors, String(result.survivors)], [t.eggs, result.eggs + ' / ' + result.eggsTotal], [t.time, formatFlightTime(result.elapsedMs)]] as const) {
         const box = el('div', '', 'de-stat');
-        box.append(el('strong', value), el('small', label));
+        const count = el('strong', value);
+        counters.push(count);
+        box.append(count, el('small', label));
         stats.append(box);
+      }
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const started = performance.now();
+        const paint = (now: number) => {
+          const progress = Math.min(1, (now - started) / 620);
+          counters[0]!.textContent = String(Math.round(result.survivors * progress));
+          counters[1]!.textContent = Math.floor(result.eggs * progress) + ' / ' + result.eggsTotal;
+          counters[2]!.textContent = formatFlightTime(Math.round(result.elapsedMs * progress));
+          if (progress < 1) scoreFrame = requestAnimationFrame(paint);
+        };
+        scoreFrame = requestAnimationFrame(paint);
+        frame.addEventListener('pointerdown', () => {
+          cancelAnimationFrame(scoreFrame);
+          paint(started + 620);
+          eggs.getAnimations({ subtree: true }).forEach((animation) => animation.finish());
+        }, { once: true });
       }
       if (result.won && (resultMarks.newTime || resultMarks.newEggs)) {
         const labels = [resultMarks.newTime ? t.bestTime : '', resultMarks.newEggs ? t.bestEggs : ''].filter(Boolean);
@@ -188,7 +234,7 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
       if (next !== undefined) actions.append(button(t.next, () => goTo({ screen: 'game', id: next }), 'primary'));
       actions.append(button(t.retry, () => goTo({ screen: 'game', id: result.levelId }), next ? '' : 'primary'),
         button(t.levels, () => goTo({ screen: 'levels' })), button(t.home, () => goTo({ screen: 'menu' })));
-      panel.append(stats, actions);
+      panel.append(stats, eggs, actions);
     }
     frame.append(top, panel, el('footer', t.flight, 'de-foot'));
     app.append(frame);
@@ -203,10 +249,11 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     const updated = recordFlight(records, data);
     resultMarks = updated;
     if (data.won && updated.record) {
+      const next = nextRoute(LEVEL_IDS, data.levelId);
+      if (next !== undefined && !availableToFly(next)) newlyUnlocked = next;
       records.set(data.levelId, updated.record);
       completed.add(data.levelId);
       unlocked.add(data.levelId);
-      const next = nextRoute(LEVEL_IDS, data.levelId);
       if (next !== undefined) unlocked.add(next);
       saveProgress({
         unlocked: [...unlocked],
@@ -245,18 +292,68 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     if (cue) showHint(strings[language].firstFlight[cue]);
     else app.querySelector('#flight-hint')?.remove();
   }
+  function setPaused(value: boolean) {
+    if (route.screen !== 'game' || paused === value) return;
+    paused = value;
+    bus.emit('game:pause', { paused });
+    stage.toggleAttribute('inert', paused);
+    app.querySelector('.de-pause')?.remove();
+    if (!paused) { stage.focus({ preventScroll: true }); return; }
+    const t = strings[language];
+    const overlay = el('div', '', 'de-pause');
+    const panel = el('section', '', 'de-panel');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', t.pause);
+    const resume = button(t.resume, () => setPaused(false), 'primary');
+    panel.append(el('h1', t.pause), resume, button(t.home, () => {
+      setPaused(false);
+      goTo({ screen: 'menu' });
+    }));
+    overlay.append(panel);
+    app.append(overlay);
+    resume.focus();
+  }
   function shortcuts(event: KeyboardEvent) {
-    if (event.key === 'Escape' && !event.repeat && route.screen !== 'game' && route.screen !== 'menu') goTo({ screen: 'menu' });
+    if (event.key !== 'Escape' || event.repeat) return;
+    if (route.screen === 'game') setPaused(!paused);
+    else if (route.screen !== 'menu') goTo({ screen: 'menu' });
   }
   const offFinish = bus.on('run:finished', finish);
   const offFlight = bus.on('flight:input', flight);
   const offPosition = bus.on('flight:position', position);
+  const offPhase = bus.on('phase:changed', ({ phase }) => {
+    if (phase !== 'complete') return;
+    const control = app.querySelector('.de-game-tools button');
+    if (!control) return;
+    control.textContent = strings[language].skip;
+    control.replaceWith(button(strings[language].skip, () => bus.emit('game:skip-finale', undefined)));
+  });
+  const offEgg = bus.on('egg:collected', ({ x, y, count }) => {
+    const counter = app.querySelector<HTMLElement>('#flight-eggs');
+    if (!counter) return;
+    counter.textContent = strings[language].eggs + ': ' + count;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const world = stage.getBoundingClientRect();
+    const target = counter.getBoundingClientRect();
+    const egg = el('i', '', 'de-egg-flight');
+    egg.setAttribute('aria-hidden', 'true');
+    app.append(egg);
+    const flight = egg.animate([
+      { transform: `translate(${world.left + x}px, ${world.top + y}px) scale(1)`, opacity: 1 },
+      { transform: `translate(${target.left + target.width / 2}px, ${target.top + target.height / 2}px) scale(.4)`, opacity: 0.3 },
+    ], { duration: 460, easing: 'cubic-bezier(.36,.1,.25,1)' });
+    flight.onfinish = () => egg.remove();
+    flight.oncancel = () => egg.remove();
+  });
   document.addEventListener('keydown', shortcuts);
   render();
   return () => {
     offFinish();
     offFlight();
     offPosition();
+    offPhase();
+    offEgg();
+    cancelAnimationFrame(scoreFrame);
     document.removeEventListener('keydown', shortcuts);
     app.replaceChildren();
     delete app.dataset.screen;

@@ -16,4 +16,5 @@ export const POWERUP_COLORS: Record<PowerUpType, number> = {
   bouncy: 0x7fe0b0,
   'roll-cw': 0xf0a0c0,
   'roll-ccw': 0xd0a0f0,
+  cube: 0x91e2e8,
 };

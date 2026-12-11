@@ -4,6 +4,7 @@ import { clamp01 } from '../core/math';
 import type { SceneContext } from '../core/scene/Scene';
 import type { Clony } from '../entities/Clony';
 import type { Level } from '../levels/schema';
+import { animationFrames, frameIndex } from '../game/animations/animations';
 
 const assets = import.meta.glob<string>('./eclipse-motion/*.webp', {
   import: 'default', query: '?inline', eager: true,
@@ -30,6 +31,8 @@ export class EclipseScenery {
   private readonly plants: { sprite: Sprite; bend: number }[] = [];
   private readonly falls: { x: number; top: number; height: number }[] = [];
   private readonly effects: Graphics;
+  private readonly pollen: Sprite[] = [];
+  private readonly pollenFrames;
   private readonly portal: Level['portal'];
   private readonly reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private time = 0;
@@ -38,6 +41,7 @@ export class EclipseScenery {
 
   constructor(ctx: SceneContext, level: Level) {
     this.portal = level.portal;
+    this.pollenFrames = animationFrames(ctx.engine, 'environment_pollen');
     const { x, y } = this.portal;
     const add = (name: string, px: number, py: number, width: number, zIndex: number, anchorY = 1) => {
       const texture = ctx.engine.textures.get('eclipse:' + name);
@@ -82,6 +86,15 @@ export class EclipseScenery {
     }
     this.effects = ctx.add('terrain', new Graphics());
     this.effects.zIndex = -7;
+    if (this.pollenFrames[0]) {
+      for (let i = 0; i < 19; i++) {
+        const mote = ctx.add('terrain', new Sprite(this.pollenFrames[0]));
+        mote.anchor.set(0.5);
+        mote.scale.set(0.17 + i % 4 * 0.035);
+        mote.zIndex = -6;
+        this.pollen.push(mote);
+      }
+    }
   }
 
   activate(): void {
@@ -112,6 +125,17 @@ export class EclipseScenery {
       }
     }
     this.paintEffects(view);
+    for (const [i, mote] of this.pollen.entries()) {
+      const cell = Math.floor(view.x / 104);
+      const n = cell + ((i - cell % 19 + 19) % 19);
+      mote.visible = !this.reducedMotion && n * 104 < view.x + view.width + 105;
+      if (!mote.visible) continue;
+      mote.position.set(n * 104 + Math.sin(this.time * 0.6 + n) * 34,
+        105 + n * 47 % 320 + Math.cos(this.time * 0.8 + n) * 18);
+      mote.alpha = 0.2 + (n % 4) * 0.08;
+      const frame = this.pollenFrames[frameIndex('environment_pollen', this.time * 1000, i % 8)];
+      if (frame) mote.texture = frame;
+    }
   }
 
   private paintEffects(view: { x: number; width: number }): void {

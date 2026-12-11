@@ -22,6 +22,8 @@ export interface Scene {
  */
 export class SceneContext {
   readonly scheduler = new Scheduler();
+  animationRate = 1;
+  paused = false;
   private disposers: (() => void)[] = [];
 
   constructor(

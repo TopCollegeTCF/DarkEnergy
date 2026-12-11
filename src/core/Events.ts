@@ -29,6 +29,10 @@ export interface GameEvents {
   'hud:update': HudSnapshot;
   'group:changed': { size: number };
   'clone:died': { x: number; y: number };
+  'egg:collected': { x: number; y: number; count: number };
+  'game:pause': { paused: boolean };
+  'game:skip-finale': undefined;
+  'settings:shake': { enabled: boolean };
   'powerup:collected': { type: PowerUpType; x: number; y: number };
   'level:complete': { levelId: string; eggs: number; deaths: number };
   'level:reloaded': { levelId: string };

@@ -36,6 +36,7 @@ export function depthOffset(depth: number, travel: number): number {
 
 export interface CameraMotion {
   travel: number; height: number; frozen: boolean; levelId?: string; worldX?: number;
+  paused?: boolean; rate?: number; theme?: 'dawn' | 'noon' | 'dusk' | 'night';
 }
 
 export class ForestAtmosphere {
@@ -100,12 +101,24 @@ export class ForestAtmosphere {
   private readonly tick = (now: number): void => {
     const dt = this.prev ? Math.min((now - this.prev) / 1000, 0.045) : 0;
     this.prev = now;
-    if (!this.target.frozen) this.time += dt;
+    if (!this.target.frozen && !this.target.paused) this.time += dt * (this.target.rate ?? 1);
+    if (this.target.paused) {
+      this.token = requestAnimationFrame(this.tick);
+      return;
+    }
     const ease = 1 - Math.exp(-dt * 4.5);
     this.pan += (this.target.travel - this.pan) * ease;
     this.worldX += ((this.target.worldX ?? 0) - this.worldX) * (1 - Math.exp(-dt * 14));
     this.lift += (this.target.height - this.lift) * ease;
     this.paint(this.motionQuery.matches ? 0 : this.time);
+    const tint = { dawn: '', noon: '#efb87924', dusk: '#a5406929', night: '#132c663d' }[this.target.theme ?? 'dawn'];
+    if (tint) {
+      this.ctx.save();
+      this.ctx.resetTransform();
+      this.ctx.fillStyle = tint;
+      this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      this.ctx.restore();
+    }
     this.token = requestAnimationFrame(this.tick);
   };
 

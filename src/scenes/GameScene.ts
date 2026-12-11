@@ -23,6 +23,10 @@ import type { Scene, SceneContext } from '../core/scene/Scene';
 import { CloneGroup } from '../entities/CloneGroup';
 import { CLONY_LABEL, type Clony } from '../entities/Clony';
 import { PHYSICS } from '../game/config';
+import { timing } from '../game/animations/animations';
+import { Particles } from '../game/animations/Particles';
+import { animationDemo } from '../game/animations/demo';
+import { loadSettings } from '../backend/storage/settings';
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants';
 import { isHazardLabel } from '../gameplay/hazards';
 import { PORTAL_LABEL } from '../gameplay/portals';
@@ -30,7 +34,6 @@ import { POWERUP_COLORS, POWERUP_LABEL_PREFIX } from '../gameplay/powerups';
 import { loadLevel, onLevelHotReload, requestedLevelId } from '../levels/loader';
 import type { Level } from '../levels/schema';
 
-const PORTAL_ARRIVAL_MS = 850;
 const PARALLAX_HEIGHT = VIEW_HEIGHT + 40;
 
 interface Finale {
@@ -48,6 +51,8 @@ export class GameScene implements Scene {
   private level!: Level;
   private world!: PhysicsWorld;
   private levelRuntime!: LevelRuntime;
+  private particles!: Particles;
+  private shakeEnabled = true;
   private group!: CloneGroup;
   private flap!: FlapController;
   private cameraRig!: CameraRig;
@@ -61,6 +66,7 @@ export class GameScene implements Scene {
   private elapsedMs = 0;
   private heldMs = 0;
   private showedHold = false;
+  private attemptEnded = false;
 
   /** Without a selected ID, retain the editor's direct play-test flow. */
   constructor(private readonly selectedLevel?: string) {}
@@ -71,6 +77,7 @@ export class GameScene implements Scene {
     const { engine } = ctx;
     const renderer = engine.renderer;
     this.step = 0;
+    this.attemptEnded = false;
     this.finale = undefined;
     this.phase = new PhaseMachine<GamePhase>('playing', (next, previous) => {
       engine.events.emit('phase:changed', { phase: next, previous });
@@ -80,6 +87,9 @@ export class GameScene implements Scene {
     ctx.onDispose(() => this.world.destroy());
 
     this.level = loadLevel(this.selectedLevel ?? requestedLevelId());
+    if (!this.selectedLevel && new URLSearchParams(location.search).get('animation-demo') === '1') {
+      this.level = animationDemo(this.level);
+    }
     const classic = getPalette(this.level.theme);
     const backdrop = GARDEN_MODE ? document.querySelector<HTMLCanvasElement>('#atmosphere') : null;
     const glass = GARDEN_MODE ? document.querySelector<HTMLCanvasElement>('#glass-overlay') : null;
@@ -95,6 +105,21 @@ export class GameScene implements Scene {
     }
 
     this.levelRuntime = new LevelRuntime(ctx, this.world, this.level, palette);
+    this.particles = new Particles(ctx);
+    this.shakeEnabled = loadSettings().shake !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    ctx.onDispose(engine.events.on('settings:shake', ({ enabled }) => {
+      this.shakeEnabled = enabled && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!this.shakeEnabled) renderer.camera.clearShake();
+    }));
+    ctx.onDispose(engine.events.on('game:pause', ({ paused }) => {
+      ctx.paused = paused;
+      renderer.camera.animationPaused = paused;
+      this.flap.setEnabled(!paused && this.phase.is('playing'));
+      this.garden?.setPaused(paused);
+    }));
+    ctx.onDispose(engine.events.on('game:skip-finale', () => {
+      if (this.phase.is('complete')) this.endAttempt(true);
+    }));
     drawTigribDecoration(ctx, this.level);
     this.cameraRig = new CameraRig(renderer.camera, this.level.width, this.level.height);
     this.debug = new DebugOverlay(ctx);
@@ -115,7 +140,7 @@ export class GameScene implements Scene {
 
     this.cameraRig.start(this.group.centroidX, this.group.centroidY);
 
-    if (this.garden) ctx.onDispose(engine.input.onPress('restart', () => ctx.restart()));
+    if (this.garden) ctx.onDispose(engine.input.onPress('restart', () => { if (!ctx.paused) ctx.restart(); }));
     // Редактор сохранил этот уровень → перезапуск с новой геометрией без перезагрузки страницы.
     ctx.onDispose(onLevelHotReload((id) => {
       if (id !== this.level.id) return;
@@ -138,10 +163,17 @@ export class GameScene implements Scene {
       }
     }
     this.group.update(this.flap.isHolding);
-    this.garden?.stepMachinery(stepMs, this.group.all);
+    const animationStep = stepMs * this.ctx.animationRate;
+    this.garden?.stepMachinery(animationStep, this.group.all);
     const contacts = this.world.step(stepMs / 1000);
     for (const member of this.group.all) member.constrainCeiling(Boolean(this.garden));
     this.handleContacts(contacts);
+    if (this.phase.is('playing')) {
+      this.levelRuntime.stepHazards(animationStep, this.group.all, (member) => this.kill(member), (x, y) => {
+        this.particles.emit('mine', x, y, 0xffb06a);
+        if (this.shakeEnabled) this.cameraRig.shake(210, 0.005);
+      });
+    }
 
     const leader = this.group.first;
     if (leader && leader.y > this.level.height + 120) this.kill(leader);
@@ -160,6 +192,7 @@ export class GameScene implements Scene {
       if (this.selectedLevel) this.engine.events.emit('flight:position', { levelId: this.selectedLevel, x: leader.x });
     }
     this.levelRuntime.update(deltaMs);
+    this.particles.update(deltaMs);
 
     let renderX = 0;
     let renderY = 0;
@@ -173,7 +206,7 @@ export class GameScene implements Scene {
     } else if (this.group.size) {
       this.cameraRig.followCentroid(renderX / this.group.size, renderY / this.group.size);
     }
-    this.garden?.update(this.group.all, deltaMs, playing);
+    this.garden?.update(this.group.all, deltaMs, playing, this.ctx.animationRate);
 
     const { perf, renderer } = this.engine;
     const camera = renderer.camera;
@@ -202,6 +235,8 @@ export class GameScene implements Scene {
     this.flap.destroy();
     this.group.destroy();
     this.levelRuntime.destroy();
+    this.engine.renderer.camera.animationPaused = false;
+    this.engine.renderer.camera.clearShake();
     this.engine.renderer.camera.stopFollow();
   }
 
@@ -272,23 +307,32 @@ export class GameScene implements Scene {
         this.kill(member);
       } else if (other.label === 'platform') {
         const normal = this.world.contactNormal(self, other);
-        if (!normal || Math.abs(normal.y) <= 0.7) continue;
-        const direction = Math.sign(normal.y);
-        member.impact(direction, member.incomingY * direction);
+        if (!normal) continue;
+        const speed = member.incomingY * normal.y + member.incomingX * normal.x;
+        const wall = Math.abs(normal.x) > Math.abs(normal.y);
+        member.impact(Math.sign(wall ? normal.x : normal.y), speed, wall);
+        if (speed >= 2.5) this.particles.emit('impact', member.x + normal.x * 11, member.y + normal.y * 11, 0xd5b9e8, normal);
       } else if (other.label === PORTAL_LABEL) {
         this.finish();
         return;
-      } else if (this.levelRuntime.tryCollectEgg(other)) {
-        this.emitHud();
       } else if (other.label.startsWith(POWERUP_LABEL_PREFIX)) {
         const collected = this.levelRuntime.tryCollectPowerUp(other);
         if (!collected) continue;
         this.group.apply(collected.type);
+        this.ctx.animationRate = this.group.state.timeScale;
         const { type, x, y } = collected;
         if (type === 'duplicate' || type === 'super-clone' || type === 'size-up' || type === 'size-down') {
           this.powerupRing(x, y, POWERUP_COLORS[type], type === 'size-down');
         }
         this.engine.events.emit('powerup:collected', collected);
+        this.particles.emit('bonus', x, y, POWERUP_COLORS[type]);
+        this.emitHud();
+      } else {
+        const egg = this.levelRuntime.tryCollectEgg(other);
+        if (!egg) continue;
+        this.particles.emit('egg', egg.x, egg.y, 0xffe6a8);
+        const point = this.engine.renderer.worldToClient(egg.x, egg.y);
+        this.engine.events.emit('egg:collected', { ...point, count: this.levelRuntime.eggsCollected });
         this.emitHud();
       }
     }
@@ -303,7 +347,7 @@ export class GameScene implements Scene {
     const to = shrinking ? 0.32 : 2.45;
     ring.scale.set(from);
     this.ctx.scheduler.tween({
-      duration: 420,
+      duration: timing.bonus_collect,
       ease: Ease.sineOut,
       onUpdate: (t) => {
         ring.scale.set(lerp(from, to, t));
@@ -319,7 +363,8 @@ export class GameScene implements Scene {
     if (this.garden) this.garden.burst(member);
     else this.deathEcho(member.sprite.texture, member.sprite, x, y);
     this.group.kill(member);
-    this.cameraRig.shake(95, 0.0015);
+    this.particles.emit('death', x, y, 0xcaa7f4);
+    if (this.shakeEnabled && this.group.size === 0) this.cameraRig.shake(180, 0.004);
     this.engine.events.emit('clone:died', { x, y });
     this.emitHud();
   }
@@ -364,16 +409,19 @@ export class GameScene implements Scene {
     });
 
     const { x, y } = this.level.portal;
+    this.particles.emit('portal', x, y, 0xb9dbff);
     const glow = this.ctx.add('fx', new Graphics());
     glow.position.set(x, y);
     glow.blendMode = 'add';
     this.finale = { started: this.ctx.scheduler.now, glow };
     this.cameraRig.followCentroid(x, y);
-    this.ctx.scheduler.after(PORTAL_ARRIVAL_MS, () => this.setEnding(true));
-    this.ctx.scheduler.after(2400, () => this.endAttempt(true));
+    this.ctx.scheduler.after(timing.portal_arrival, () => this.setEnding(true));
+    this.ctx.scheduler.after(timing.portal_finish, () => this.endAttempt(true));
   }
 
   private endAttempt(won: boolean): void {
+    if (this.attemptEnded) return;
+    this.attemptEnded = true;
     if (!this.selectedLevel) {
       this.ctx.restart();
       return;
@@ -394,11 +442,11 @@ export class GameScene implements Scene {
     const { x, y } = this.level.portal;
     this.group.all.forEach((member, index) => {
       const delay = Math.min(index * 28, 230);
-      member.arriveAt(x, y, clamp((elapsed - delay) / (PORTAL_ARRIVAL_MS - delay), 0, 1), index);
+      member.arriveAt(x, y, clamp((elapsed - delay) / (timing.portal_arrival - delay), 0, 1), index);
     });
 
-    const charge = clamp(elapsed / PORTAL_ARRIVAL_MS, 0, 1);
-    const release = clamp((elapsed - PORTAL_ARRIVAL_MS) / 990, 0, 1);
+    const charge = clamp(elapsed / timing.portal_arrival, 0, 1);
+    const release = clamp((elapsed - timing.portal_arrival) / timing.portal_release, 0, 1);
     const flash = (1 - release) ** 3;
     const halo = 30 + 87 * Ease.cubicOut(release);
     glow.clear();

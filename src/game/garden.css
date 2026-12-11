@@ -8,6 +8,11 @@
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
 #world { width: 100vw; height: 100dvh; position: relative; overflow: hidden; background: #0c0920; }
 #world:fullscreen { width: 100%; height: 100%; }
+#world[data-preview-paused]::after {
+  content: 'Пауза · Esc'; position: absolute; inset: 0; display: grid;
+  place-items: center; background: #100917a3; color: #fff0fb;
+  font: 600 1.15rem system-ui, sans-serif; pointer-events: none; z-index: 4;
+}
 #atmosphere, #game, #glass-overlay, .vignette { position: absolute; inset: 0; width: 100%; height: 100%; }
 #atmosphere, #glass-overlay { display: block; pointer-events: none; }
 #game { touch-action: none; user-select: none; outline: none; }

@@ -12,6 +12,7 @@ export const strings = {
     temporaryStorage: 'Браузер блокирует сохранение. Данные останутся только в этой вкладке.',
     routesComplete: 'Маршруты пройдены', bestTime: 'Лучшее время', bestEggs: 'Рекорд по яйцам',
     locked: 'Сначала пройди предыдущий маршрут',
+    pause: 'Пауза', resume: 'Продолжить', shake: 'Тряска экрана', skip: 'К итогам',
   },
   en: {
     firstFlight: { climb: 'Hold to climb over the barrier', drop: 'Release to glide under the beam', gate: 'Fly between the gates. The egg marks the gap' },
@@ -25,5 +26,6 @@ export const strings = {
     temporaryStorage: 'Browser storage is unavailable. Changes last only in this tab.',
     routesComplete: 'Routes cleared', bestTime: 'Best time', bestEggs: 'Egg record',
     locked: 'Complete the previous route first',
+    pause: 'Pause', resume: 'Resume', shake: 'Screen shake', skip: 'Results',
   },
 } as const;
