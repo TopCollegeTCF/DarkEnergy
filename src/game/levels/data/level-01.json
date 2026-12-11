@@ -7,7 +7,7 @@
   "spawn": { "x": 140, "y": 206 },
   "portal": { "x": 4380, "y": 270 },
   "platforms": [
-    { "type": "platform", "x": 2325, "y": 520, "width": 4650, "height": 80 },
+    { "type": "platform", "x": 2325, "y": 520, "width": 7338, "height": 80 },
     { "type": "platform", "x": 1410, "y": 435, "width": 220, "height": 90 },
     { "type": "platform", "x": 2190, "y": 113, "width": 360, "height": 226 },
     { "type": "platform", "x": 3270, "y": 104, "width": 150, "height": 208 },
