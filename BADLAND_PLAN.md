@@ -45,17 +45,16 @@
 
 ```
 src/
-  core/        FlapController — ввод (тап/удержание/отпускание)
-  entities/    Clony, CloneGroup — клон и стая
-  state/       CloneState — единый набор эффектов на стаю
-  gameplay/    powerups/, hazards/, portals/, objectives/
-  levels/      schema.ts, loader.ts, data/*.json
-  art/         palette.ts, textures.ts, parallax (в GameScene)
-  audio/       SoundManager
-  meta/        progress (localStorage)
-  editor/      редактор уровней (спринт 3–4)
-  scenes/      BootScene, GameScene, HUDScene
-tests/         vitest + playwright
+  app/                  конфиг Phaser, общие константы
+  backend/engine/       BE: core/ (ввод, время, события, камера), entities/ (Clony, CloneGroup),
+                        state/ (CloneState), gameplay/ (powerups, hazards, portals, objectives), scenes/GameScene
+  backend/storage/      BS: прогресс и настройки (localStorage)
+  frontend/ui/          FV: BootScene, HUDScene, меню и экраны
+  game/levels/          GL: schema.ts, loader.ts, data/*.json
+  game/audio/           GS: SoundManager
+  game/animations/      GA: palette.ts, textures.ts, анимации, VFX
+  editor/               редактор уровней (спринт 3–4)
+tests/                  vitest + playwright, та же структура, что в src/
 ```
 
 Ключевое решение: **единый `CloneState`** (size, speed, sticky, bouncy, timeScale, roll, isCube) хранится в `CloneGroup`, а не в каждом клоне. Так комбинации эффектов не расходятся между клонами стаи.
