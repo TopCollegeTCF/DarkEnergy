@@ -3,6 +3,7 @@ import farUrl from './eclipse-route/far.webp?inline';
 import middleUrl from './eclipse-route/middle.webp?inline';
 import nearUrl from './eclipse-route/near.webp?inline';
 import foliageUrl from './eclipse-route/foreground.webp?inline';
+import cloudUrl from './eclipse-motion/cloud.webp?inline';
 
 const HEIGHT = 540;
 const theme = [
@@ -22,6 +23,7 @@ async function load(url: string): Promise<HTMLImageElement> {
 /** Five layers made exclusively from the Eclipse City v3 pack including its original sky. */
 export class EclipseRouteBackdrop {
   private sky?: HTMLImageElement;
+  private cloud?: HTMLImageElement;
   private strips: HTMLImageElement[] = [];
 
   async load(): Promise<void> {
@@ -29,6 +31,7 @@ export class EclipseRouteBackdrop {
       const [sky, ...strips] = await Promise.all([load(skyUrl), ...theme.map(p => load(p.url))]);
       this.sky = sky;
       this.strips = strips;
+      this.cloud = await load(cloudUrl);
     } catch {
       // Keep the existing gardens backdrop if an image could not be decoded.
     }
@@ -45,6 +48,13 @@ export class EclipseRouteBackdrop {
     const h = sky.height * scale;
     const skyX = -(w - width) * Math.min(0.74, 0.57 + x / 34000);
     ctx.drawImage(sky, skyX, (HEIGHT - h) * 0.45, w, h);
+    if (this.cloud) {
+      ctx.globalAlpha = 0.3;
+      const offset = (t * 15 + x * 0.08) % (width + 520);
+      ctx.drawImage(this.cloud, width - offset, 103, 460, 151);
+      ctx.drawImage(this.cloud, width - ((offset + (width + 520) / 2) % (width + 520)), 189, 290, 95);
+      ctx.globalAlpha = 1;
+    }
 
     // Veil low in the scene so the silhouetted platforms and glass player stay readable.
     const veil = ctx.createLinearGradient(0, 130, 0, HEIGHT);
@@ -62,6 +72,14 @@ export class EclipseRouteBackdrop {
       const ratio = img.width / layer.width;
       // Crop to the viewport rather than painting the full atlas each frame.
       ctx.drawImage(img, shift * ratio, 0, shown * ratio, img.height, 0, 0, shown, HEIGHT);
+      if (i === 1) {
+        ctx.fillStyle = '#e6bdf4';
+        for (let n = Math.floor(shift / 87); n * 87 < shift + shown; n++) {
+          ctx.globalAlpha = 0.18 + (1 + Math.sin(t * 0.85 + n * 2.4)) * 0.22;
+          ctx.fillRect(n * 87 - shift + 12, 439 + (n * 17) % 46, 2, 1.4);
+        }
+        ctx.globalAlpha = 1;
+      }
     });
     ctx.resetTransform();
     return true;

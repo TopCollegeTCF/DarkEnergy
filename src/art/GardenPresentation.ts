@@ -2,6 +2,7 @@ import type { Graphics } from 'pixi.js';
 import type { Engine } from '../core/Engine';
 import { clamp01, Ease, pingPong } from '../core/math';
 import type { Camera, Point } from '../core/render/Camera';
+import type { PhysicsWorld } from '../core/physics/PhysicsWorld';
 import type { SceneContext } from '../core/scene/Scene';
 import type { Clony } from '../entities/Clony';
 import {
@@ -12,6 +13,8 @@ import type { CameraMotion } from './ForestAtmosphere';
 import { GLASS_ART, GlassSurface } from './GlassDuo';
 import { FirstFlightScenery } from './FirstFlightScenery';
 import { drawGardenDecks, makeGardenPortalGlow } from './GardenStructures';
+import { EclipseScenery } from './EclipseScenery';
+import { RouteMachinery } from './RouteMachinery';
 
 const BURST_MS = 480;
 
@@ -40,12 +43,15 @@ export class GardenPresentation {
   private readonly portalGlow: Graphics;
   private readonly offPostRender: () => void;
   private readonly firstFlight: FirstFlightScenery | undefined;
+  private readonly scenery: EclipseScenery;
+  private readonly machinery: RouteMachinery;
   private time = 0;
   private hasSatelliteCenter = false;
   private members: readonly Clony[] = [];
 
   constructor(
     scene: SceneContext,
+    world: PhysicsWorld,
     private readonly backdrop: HTMLCanvasElement,
     private readonly overlay: HTMLCanvasElement,
     private readonly level: Level,
@@ -59,10 +65,16 @@ export class GardenPresentation {
     this.satellite = new GlassSurface(this.glassImage, 'satellite');
     scene.add('terrain', drawGardenDecks(level.platforms));
     if (level.id === 'level-01') this.firstFlight = new FirstFlightScenery(scene, level);
+    this.scenery = new EclipseScenery(scene, level);
+    this.machinery = new RouteMachinery(scene, world, level);
     this.portalGlow = scene.add('items', makeGardenPortalGlow(level.portal));
     this.portalGlow.zIndex = -1;
     // Отражения рисуются после кадра Pixi, когда камера и позы уже посчитаны.
     this.offPostRender = this.engine.loop.onPostRender(this.paint);
+  }
+
+  stepMachinery(delta: number, members: readonly Clony[]): void {
+    this.machinery.step(delta, members);
   }
 
   update(members: readonly Clony[], delta: number, playing: boolean): void {
@@ -86,6 +98,8 @@ export class GardenPresentation {
     }
 
     const view = camera.worldView;
+    this.scenery.update(delta, members, view);
+    this.machinery.render(delta, view);
     const motion: CameraMotion = {
       levelId: this.level.id,
       worldX: view.x,
@@ -100,6 +114,10 @@ export class GardenPresentation {
         this.shells.set(member, new GlassSurface(this.glassImage, 'robot'));
       }
     }
+  }
+
+  activateStation(): void {
+    this.scenery.activate();
   }
 
   burst(member: Clony): void {

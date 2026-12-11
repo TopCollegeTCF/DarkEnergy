@@ -12,6 +12,7 @@ import city1 from './art/city-1.webp';
 import city2 from './art/city-2.webp';
 import city3 from './art/city-3.webp';
 import city4 from './art/city-4.webp';
+import cityCloud from '../../art/eclipse-motion/cloud.webp?inline';
 import playArt from './art/wis-play.png';
 import settingsArt from './art/wis-settings.png';
 import levelsArt from './art/wis-levels.png';
@@ -58,6 +59,13 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     layer.style.setProperty('--dx', [4, 8, 14, 22, 32][i] + 'px');
     layer.style.setProperty('--zoom', String([1.035, 1.055, 1.085, 1.125, 1.18][i]));
     scenery.append(layer);
+    if (i === 0) {
+      const cloud = document.createElement('img');
+      cloud.src = cityCloud;
+      cloud.alt = '';
+      cloud.className = 'de-city-cloud';
+      scenery.append(cloud);
+    }
   });
 
   function el(tag: string, value: string, className = '') {

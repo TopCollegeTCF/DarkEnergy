@@ -98,7 +98,7 @@ export class GameScene implements Scene {
     drawTigribDecoration(ctx, this.level);
     this.cameraRig = new CameraRig(renderer.camera, this.level.width, this.level.height);
     this.debug = new DebugOverlay(ctx);
-    if (canvas && glass) this.garden = new GardenPresentation(ctx, canvas, glass, this.level);
+    if (canvas && glass) this.garden = new GardenPresentation(ctx, this.world, canvas, glass, this.level);
 
     this.group = new CloneGroup(
       ctx, this.world, engine.texture(TEXTURES.clony), new Rng(DEFAULT_SEED),
@@ -138,6 +138,7 @@ export class GameScene implements Scene {
       }
     }
     this.group.update(this.flap.isHolding);
+    this.garden?.stepMachinery(stepMs, this.group.all);
     const contacts = this.world.step(stepMs / 1000);
     for (const member of this.group.all) member.constrainCeiling(Boolean(this.garden));
     this.handleContacts(contacts);
@@ -355,6 +356,7 @@ export class GameScene implements Scene {
   private finish(): void {
     if (!this.phase.set('complete')) return;
     this.flap.setEnabled(false);
+    this.garden?.activateStation();
     this.engine.events.emit('level:complete', {
       levelId: this.level.id,
       eggs: this.levelRuntime.eggsCollected,

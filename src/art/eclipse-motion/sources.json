@@ -1,0 +1,10 @@
+{
+  "gear": "01_foreground/gears/gear-round-base.png",
+  "reeds": "01_foreground/plants-grass/tall-reed-fan-modular.png",
+  "fern": "01_foreground/plants-grass/fern-fountain-modular.png",
+  "cloud": "04_far-purple/clouds/clouds_4681_017-redrawn.png",
+  "falls": "03_midground/waterfalls/waterfalls_4679_038-redrawn.png",
+  "station": "02_near-midground/buildings-ruins/buildings-ruins_4677_010-redrawn.png",
+  "pipe": "02_near-midground/bridges-pipes/bridges-pipes_4677_020-redrawn.png",
+  "rubble": "01_foreground/rocks-rubble/rocks-rubble_4676_107-redrawn.png"
+}

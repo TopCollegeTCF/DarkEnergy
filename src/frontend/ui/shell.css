@@ -16,6 +16,12 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
   pointer-events: none; user-select: none;
 }
 @keyframes de-drift { from { translate: calc(-1 * var(--dx)) 0; } to { translate: var(--dx) 0; } }
+.de-scenery .de-city-cloud {
+  inset: 14% auto auto 0; width: min(74vw, 1050px); height: auto;
+  scale: 1; opacity: .44; translate: -100% 0;
+  animation: de-cloud-crossing 36s linear -13s infinite;
+}
+@keyframes de-cloud-crossing { to { translate: 100vw 0; } }
 .de-scenery::after {
   content: ""; position: absolute; inset: 0;
   background: radial-gradient(ellipse at 50% 49%, #1a10256e 0%, #150c1e19 57%, #0c0811c4 100%),
