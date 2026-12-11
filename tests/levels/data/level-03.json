@@ -1,0 +1,261 @@
+{
+  "id": "level-03",
+  "name": "Dusk — Опасная зона",
+  "order": 3,
+  "palette": "dusk",
+  "length": 3400,
+  "height": 540,
+  "scrollSpeed": 1.05,
+  "spawn": {
+    "x": 120,
+    "y": 180
+  },
+  "portal": [
+    {
+      "x": 3240,
+      "y": 380
+    }
+  ],
+  "terrain": [
+    {
+      "id": "ground",
+      "points": [
+        {
+          "x": 0,
+          "y": 490
+        },
+        {
+          "x": 3400,
+          "y": 490
+        },
+        {
+          "x": 3400,
+          "y": 540
+        },
+        {
+          "x": 0,
+          "y": 540
+        }
+      ]
+    },
+    {
+      "id": "ledge-1",
+      "points": [
+        {
+          "x": 900,
+          "y": 370
+        },
+        {
+          "x": 1100,
+          "y": 370
+        },
+        {
+          "x": 1100,
+          "y": 394
+        },
+        {
+          "x": 900,
+          "y": 394
+        }
+      ]
+    },
+    {
+      "id": "ledge-2",
+      "points": [
+        {
+          "x": 1900,
+          "y": 350
+        },
+        {
+          "x": 2110,
+          "y": 350
+        },
+        {
+          "x": 2110,
+          "y": 374
+        },
+        {
+          "x": 1900,
+          "y": 374
+        }
+      ]
+    },
+    {
+      "id": "ledge-3",
+      "points": [
+        {
+          "x": 2700,
+          "y": 390
+        },
+        {
+          "x": 2900,
+          "y": 390
+        },
+        {
+          "x": 2900,
+          "y": 414
+        },
+        {
+          "x": 2700,
+          "y": 414
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "hz-1",
+      "type": "hazard",
+      "hazard": "saw",
+      "x": 700,
+      "y": 460,
+      "width": 44,
+      "height": 44
+    },
+    {
+      "id": "hz-2",
+      "type": "hazard",
+      "hazard": "spike",
+      "x": 1300,
+      "y": 470,
+      "width": 90,
+      "height": 25
+    },
+    {
+      "id": "hz-3",
+      "type": "hazard",
+      "hazard": "mine",
+      "x": 1700,
+      "y": 440,
+      "width": 32,
+      "height": 32
+    },
+    {
+      "id": "hz-4",
+      "type": "hazard",
+      "hazard": "flame",
+      "x": 2350,
+      "y": 455,
+      "width": 42,
+      "height": 42
+    },
+    {
+      "id": "hz-5",
+      "type": "hazard",
+      "hazard": "rock",
+      "x": 3000,
+      "y": 450,
+      "width": 42,
+      "height": 42
+    },
+    {
+      "id": "egg-1",
+      "type": "egg",
+      "label": "Обойти пилу",
+      "x": 1000,
+      "y": 270
+    },
+    {
+      "id": "egg-2",
+      "type": "egg",
+      "label": "Пересечь опасную зону",
+      "x": 2100,
+      "y": 250
+    },
+    {
+      "id": "egg-3",
+      "type": "egg",
+      "label": "Добраться до портала",
+      "x": 3100,
+      "y": 320
+    }
+  ],
+  "parallax": {
+    "far": 0.15,
+    "mid": 0.35,
+    "near": 0.6
+  },
+  "version": "1.0.0",
+  "foreground": [
+    {
+      "id": "fg-3-1",
+      "asset": "fg-11",
+      "x": 204,
+      "y": 490,
+      "scale": 0.18,
+      "depth": -2,
+      "flipX": true,
+      "alpha": 0.92
+    },
+    {
+      "id": "fg-3-2",
+      "asset": "fg-07",
+      "x": 612,
+      "y": 492,
+      "scale": 0.095,
+      "depth": 8,
+      "flipX": false,
+      "alpha": 0.95
+    },
+    {
+      "id": "fg-3-3",
+      "asset": "fg-01",
+      "x": 1020,
+      "y": 490,
+      "scale": 0.1,
+      "depth": 8,
+      "flipX": true,
+      "alpha": 0.95
+    },
+    {
+      "id": "fg-3-4",
+      "asset": "fg-08",
+      "x": 1462,
+      "y": 490,
+      "scale": 0.11,
+      "depth": 7,
+      "flipX": false,
+      "alpha": 0.9
+    },
+    {
+      "id": "fg-3-5",
+      "asset": "fg-04",
+      "x": 1904,
+      "y": 492,
+      "scale": 0.1,
+      "depth": 8,
+      "flipX": false,
+      "alpha": 0.92
+    },
+    {
+      "id": "fg-3-6",
+      "asset": "fg-02",
+      "x": 2380,
+      "y": 490,
+      "scale": 0.095,
+      "depth": 8,
+      "flipX": false,
+      "alpha": 0.95
+    },
+    {
+      "id": "fg-3-7",
+      "asset": "fg-10",
+      "x": 2822,
+      "y": 492,
+      "scale": 0.11,
+      "depth": 7,
+      "flipX": true,
+      "alpha": 0.9
+    },
+    {
+      "id": "fg-3-8",
+      "asset": "fg-09",
+      "x": 3332,
+      "y": 10,
+      "scale": 0.11,
+      "depth": 13,
+      "flipX": true,
+      "alpha": 0.85
+    }
+  ]
+}

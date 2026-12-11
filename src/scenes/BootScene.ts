@@ -1,5 +1,6 @@
 import { GARDEN_MODE } from '../art/gardenMode';
 import { GLASS_ART, GLASS_URL } from '../art/GlassDuo';
+import { loadTigribDecoration } from '../art/TigribDecoration';
 import { createTextures } from '../art/textures';
 import type { Scene, SceneContext } from '../core/scene/Scene';
 
@@ -21,7 +22,7 @@ export class BootScene implements Scene {
       ? loadImage(GLASS_URL).then((image) => { engine.images.set(GLASS_ART, image); })
       : Promise.resolve();
 
-    void ready.then(() => {
+    void Promise.all([ready, loadTigribDecoration(engine)]).then(() => {
       // HUD подписывается на hud:update раньше, чем Game отправит первое состояние.
       if (this.onReady) this.onReady();
       else {

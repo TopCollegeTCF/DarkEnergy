@@ -1,3 +1,4 @@
+import { drawTigribDecoration } from '../art/TigribDecoration';
 import { Graphics, Sprite, type Texture } from 'pixi.js';
 import { GardenPresentation } from '../art/GardenPresentation';
 import { GARDEN_MODE } from '../art/gardenMode';
@@ -94,13 +95,14 @@ export class GameScene implements Scene {
     }
 
     this.levelRuntime = new LevelRuntime(ctx, this.world, this.level, palette);
+    drawTigribDecoration(ctx, this.level);
     this.cameraRig = new CameraRig(renderer.camera, this.level.width, this.level.height);
     this.debug = new DebugOverlay(ctx);
     if (canvas && glass) this.garden = new GardenPresentation(ctx, canvas, glass, this.level);
 
     this.group = new CloneGroup(
       ctx, this.world, engine.texture(TEXTURES.clony), new Rng(DEFAULT_SEED),
-      this.level.spawn.x, this.level.spawn.y, Boolean(this.garden),
+      this.level.spawn.x, this.level.spawn.y, Boolean(this.garden), this.level.scrollSpeed,
     );
     this.flap = new FlapController(engine.input as Input<GameAction>);
     this.recorder = new ReplayRecorder(() => this.step);

@@ -157,13 +157,14 @@ export class LevelRuntime {
 
   private createPowerUps(): void {
     for (const powerup of this.level.powerups) {
-      const collider = this.add(this.world.addStaticCircle(powerup.x, powerup.y, 12, {
+      const collider = this.add(this.world.addStaticCircle(powerup.x, powerup.y, powerup.radius ?? 12, {
         label: `${POWERUP_LABEL_PREFIX}${powerup.type}`,
         sensor: true,
         ...SENSOR_GROUPS,
       }));
       const sprite = this.sprite(TEXTURES.powerup, powerup.x, powerup.y);
       sprite.tint = POWERUP_COLORS[powerup.type];
+      if (powerup.radius !== undefined) sprite.scale.set(powerup.radius / 12);
       this.powerups.push({ collider, sprite });
     }
   }

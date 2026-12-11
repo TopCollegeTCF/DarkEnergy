@@ -85,7 +85,8 @@ export function boxOf(level: Level, ref: Ref): Box | null {
     }
     case 'powerup': {
       const p = level.powerups[ref.index];
-      return p ? { x: p.x, y: p.y, width: PICKUP_SIZE, height: PICKUP_SIZE } : null;
+      const size = p?.radius === undefined ? PICKUP_SIZE : p.radius * 2;
+      return p ? { x: p.x, y: p.y, width: size, height: size } : null;
     }
     case 'egg': {
       const e = level.eggs[ref.index];
