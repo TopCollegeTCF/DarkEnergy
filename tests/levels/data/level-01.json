@@ -1,0 +1,264 @@
+{
+  "id": "level-01",
+  "name": "Dawn — Первый полёт",
+  "order": 1,
+  "palette": "dawn",
+  "length": 3200,
+  "height": 540,
+  "scrollSpeed": 1.0,
+  "spawn": {
+    "x": 120,
+    "y": 180
+  },
+  "portal": [
+    {
+      "x": 3060,
+      "y": 390
+    }
+  ],
+  "terrain": [
+    {
+      "id": "ground-main",
+      "points": [
+        {
+          "x": 0,
+          "y": 480
+        },
+        {
+          "x": 3200,
+          "y": 480
+        },
+        {
+          "x": 3200,
+          "y": 540
+        },
+        {
+          "x": 0,
+          "y": 540
+        }
+      ]
+    },
+    {
+      "id": "ledge-a",
+      "points": [
+        {
+          "x": 800,
+          "y": 380
+        },
+        {
+          "x": 1000,
+          "y": 380
+        },
+        {
+          "x": 1000,
+          "y": 404
+        },
+        {
+          "x": 800,
+          "y": 404
+        }
+      ]
+    },
+    {
+      "id": "ledge-b",
+      "points": [
+        {
+          "x": 1700,
+          "y": 330
+        },
+        {
+          "x": 1880,
+          "y": 330
+        },
+        {
+          "x": 1880,
+          "y": 354
+        },
+        {
+          "x": 1700,
+          "y": 354
+        }
+      ]
+    },
+    {
+      "id": "ledge-c",
+      "points": [
+        {
+          "x": 2400,
+          "y": 400
+        },
+        {
+          "x": 2600,
+          "y": 400
+        },
+        {
+          "x": 2600,
+          "y": 424
+        },
+        {
+          "x": 2400,
+          "y": 424
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "saw-1",
+      "type": "hazard",
+      "hazard": "saw",
+      "x": 1100,
+      "y": 462,
+      "width": 44,
+      "height": 44
+    },
+    {
+      "id": "mine-1",
+      "type": "hazard",
+      "hazard": "mine",
+      "x": 2050,
+      "y": 455,
+      "width": 28,
+      "height": 28
+    },
+    {
+      "id": "spike-1",
+      "type": "hazard",
+      "hazard": "spike",
+      "x": 2720,
+      "y": 466,
+      "width": 70,
+      "height": 24
+    },
+    {
+      "id": "power-duplicate",
+      "type": "powerup",
+      "powerup": "duplicate",
+      "x": 620,
+      "y": 260
+    },
+    {
+      "id": "power-sticky",
+      "type": "powerup",
+      "powerup": "sticky",
+      "x": 1500,
+      "y": 240
+    },
+    {
+      "id": "power-small",
+      "type": "powerup",
+      "powerup": "size-down",
+      "x": 2300,
+      "y": 280
+    },
+    {
+      "id": "egg-1",
+      "type": "egg",
+      "label": "Долететь до середины",
+      "x": 1400,
+      "y": 200
+    },
+    {
+      "id": "egg-2",
+      "type": "egg",
+      "label": "Не потерять стаю",
+      "x": 2200,
+      "y": 180
+    },
+    {
+      "id": "egg-3",
+      "type": "egg",
+      "label": "Достичь портала",
+      "x": 2980,
+      "y": 340
+    }
+  ],
+  "parallax": {
+    "far": 0.15,
+    "mid": 0.35,
+    "near": 0.6
+  },
+  "version": "1.0.0",
+  "foreground": [
+    {
+      "id": "fg-1-1",
+      "asset": "fg-11",
+      "x": 256,
+      "y": 485,
+      "scale": 0.18,
+      "depth": -2,
+      "flipX": false,
+      "alpha": 0.92
+    },
+    {
+      "id": "fg-1-2",
+      "asset": "fg-03",
+      "x": 704,
+      "y": 492,
+      "scale": 0.12,
+      "depth": 8,
+      "flipX": false,
+      "alpha": 0.95
+    },
+    {
+      "id": "fg-1-3",
+      "asset": "fg-01",
+      "x": 1088,
+      "y": 488,
+      "scale": 0.1,
+      "depth": 8,
+      "flipX": false,
+      "alpha": 0.95
+    },
+    {
+      "id": "fg-1-4",
+      "asset": "fg-08",
+      "x": 1504,
+      "y": 490,
+      "scale": 0.11,
+      "depth": 7,
+      "flipX": false,
+      "alpha": 0.9
+    },
+    {
+      "id": "fg-1-5",
+      "asset": "fg-04",
+      "x": 1984,
+      "y": 492,
+      "scale": 0.1,
+      "depth": 8,
+      "flipX": true,
+      "alpha": 0.92
+    },
+    {
+      "id": "fg-1-6",
+      "asset": "fg-02",
+      "x": 2432,
+      "y": 490,
+      "scale": 0.095,
+      "depth": 8,
+      "flipX": false,
+      "alpha": 0.95
+    },
+    {
+      "id": "fg-1-7",
+      "asset": "fg-10",
+      "x": 2912,
+      "y": 492,
+      "scale": 0.1,
+      "depth": 7,
+      "flipX": true,
+      "alpha": 0.9
+    },
+    {
+      "id": "fg-1-8",
+      "asset": "fg-09",
+      "x": 3136,
+      "y": 12,
+      "scale": 0.1,
+      "depth": 13,
+      "flipX": true,
+      "alpha": 0.85
+    }
+  ]
+}

@@ -1,0 +1,250 @@
+{
+  "id": "level-04",
+  "name": "Night — Сфера времени",
+  "order": 4,
+  "palette": "night",
+  "length": 3600,
+  "height": 540,
+  "scrollSpeed": 1.0,
+  "spawn": {
+    "x": 120,
+    "y": 180
+  },
+  "portal": [
+    {
+      "x": 3440,
+      "y": 380
+    }
+  ],
+  "terrain": [
+    {
+      "id": "ground",
+      "points": [
+        {
+          "x": 0,
+          "y": 490
+        },
+        {
+          "x": 3600,
+          "y": 490
+        },
+        {
+          "x": 3600,
+          "y": 540
+        },
+        {
+          "x": 0,
+          "y": 540
+        }
+      ]
+    },
+    {
+      "id": "ledge-1",
+      "points": [
+        {
+          "x": 800,
+          "y": 370
+        },
+        {
+          "x": 1020,
+          "y": 370
+        },
+        {
+          "x": 1020,
+          "y": 394
+        },
+        {
+          "x": 800,
+          "y": 394
+        }
+      ]
+    },
+    {
+      "id": "ledge-2",
+      "points": [
+        {
+          "x": 1700,
+          "y": 330
+        },
+        {
+          "x": 1940,
+          "y": 330
+        },
+        {
+          "x": 1940,
+          "y": 354
+        },
+        {
+          "x": 1700,
+          "y": 354
+        }
+      ]
+    },
+    {
+      "id": "ledge-3",
+      "points": [
+        {
+          "x": 2600,
+          "y": 390
+        },
+        {
+          "x": 2840,
+          "y": 390
+        },
+        {
+          "x": 2840,
+          "y": 414
+        },
+        {
+          "x": 2600,
+          "y": 414
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "time-sphere-slow",
+      "type": "time-sphere",
+      "effect": "time-slow",
+      "radius": 20,
+      "x": 1200,
+      "y": 260
+    },
+    {
+      "id": "time-sphere-fast",
+      "type": "time-sphere",
+      "effect": "time-fast",
+      "radius": 20,
+      "x": 2300,
+      "y": 260
+    },
+    {
+      "id": "hazard-1",
+      "type": "hazard",
+      "hazard": "laser",
+      "x": 1500,
+      "y": 460,
+      "width": 60,
+      "height": 30
+    },
+    {
+      "id": "hazard-2",
+      "type": "hazard",
+      "hazard": "freeze",
+      "x": 2900,
+      "y": 460,
+      "width": 42,
+      "height": 42
+    },
+    {
+      "id": "egg-1",
+      "type": "egg",
+      "label": "Найти медленную сферу",
+      "x": 1350,
+      "y": 210
+    },
+    {
+      "id": "egg-2",
+      "type": "egg",
+      "label": "Использовать ускорение",
+      "x": 2450,
+      "y": 210
+    },
+    {
+      "id": "egg-3",
+      "type": "egg",
+      "label": "Выйти из временной петли",
+      "x": 3300,
+      "y": 320
+    }
+  ],
+  "parallax": {
+    "far": 0.12,
+    "mid": 0.32,
+    "near": 0.58
+  },
+  "version": "1.0.0",
+  "foreground": [
+    {
+      "id": "fg-4-1",
+      "asset": "fg-12",
+      "x": 216,
+      "y": 490,
+      "scale": 0.16,
+      "depth": -2,
+      "flipX": false,
+      "alpha": 0.9
+    },
+    {
+      "id": "fg-4-2",
+      "asset": "fg-05",
+      "x": 648,
+      "y": 492,
+      "scale": 0.1,
+      "depth": 8,
+      "flipX": false,
+      "alpha": 0.95
+    },
+    {
+      "id": "fg-4-3",
+      "asset": "fg-02",
+      "x": 1080,
+      "y": 490,
+      "scale": 0.1,
+      "depth": 8,
+      "flipX": true,
+      "alpha": 0.95
+    },
+    {
+      "id": "fg-4-4",
+      "asset": "fg-08",
+      "x": 1548,
+      "y": 490,
+      "scale": 0.11,
+      "depth": 7,
+      "flipX": true,
+      "alpha": 0.9
+    },
+    {
+      "id": "fg-4-5",
+      "asset": "fg-07",
+      "x": 2016,
+      "y": 492,
+      "scale": 0.1,
+      "depth": 8,
+      "flipX": false,
+      "alpha": 0.92
+    },
+    {
+      "id": "fg-4-6",
+      "asset": "fg-01",
+      "x": 2520,
+      "y": 490,
+      "scale": 0.095,
+      "depth": 8,
+      "flipX": false,
+      "alpha": 0.95
+    },
+    {
+      "id": "fg-4-7",
+      "asset": "fg-10",
+      "x": 3024,
+      "y": 492,
+      "scale": 0.11,
+      "depth": 7,
+      "flipX": false,
+      "alpha": 0.9
+    },
+    {
+      "id": "fg-4-8",
+      "asset": "fg-09",
+      "x": 3528,
+      "y": 10,
+      "scale": 0.12,
+      "depth": 13,
+      "flipX": false,
+      "alpha": 0.85
+    }
+  ]
+}

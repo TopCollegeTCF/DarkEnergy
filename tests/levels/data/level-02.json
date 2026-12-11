@@ -1,0 +1,244 @@
+{
+  "id": "level-02",
+  "name": "Noon — Учимся летать",
+  "order": 2,
+  "palette": "noon",
+  "length": 3000,
+  "height": 540,
+  "scrollSpeed": 1.0,
+  "spawn": {
+    "x": 120,
+    "y": 190
+  },
+  "portal": [
+    {
+      "x": 2860,
+      "y": 390
+    }
+  ],
+  "terrain": [
+    {
+      "id": "ground",
+      "points": [
+        {
+          "x": 0,
+          "y": 490
+        },
+        {
+          "x": 3000,
+          "y": 490
+        },
+        {
+          "x": 3000,
+          "y": 540
+        },
+        {
+          "x": 0,
+          "y": 540
+        }
+      ]
+    },
+    {
+      "id": "step-1",
+      "points": [
+        {
+          "x": 620,
+          "y": 390
+        },
+        {
+          "x": 850,
+          "y": 390
+        },
+        {
+          "x": 850,
+          "y": 414
+        },
+        {
+          "x": 620,
+          "y": 414
+        }
+      ]
+    },
+    {
+      "id": "step-2",
+      "points": [
+        {
+          "x": 1320,
+          "y": 330
+        },
+        {
+          "x": 1540,
+          "y": 330
+        },
+        {
+          "x": 1540,
+          "y": 354
+        },
+        {
+          "x": 1320,
+          "y": 354
+        }
+      ]
+    },
+    {
+      "id": "step-3",
+      "points": [
+        {
+          "x": 2100,
+          "y": 390
+        },
+        {
+          "x": 2320,
+          "y": 390
+        },
+        {
+          "x": 2320,
+          "y": 414
+        },
+        {
+          "x": 2100,
+          "y": 414
+        }
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "pu-1",
+      "type": "powerup",
+      "powerup": "size-up",
+      "x": 480,
+      "y": 280
+    },
+    {
+      "id": "pu-2",
+      "type": "powerup",
+      "powerup": "speed-up",
+      "x": 1080,
+      "y": 260
+    },
+    {
+      "id": "pu-3",
+      "type": "powerup",
+      "powerup": "bouncy",
+      "x": 1760,
+      "y": 260
+    },
+    {
+      "id": "pu-4",
+      "type": "powerup",
+      "powerup": "duplicate",
+      "x": 2460,
+      "y": 300
+    },
+    {
+      "id": "egg-1",
+      "type": "egg",
+      "label": "Первый бонус",
+      "x": 900,
+      "y": 230
+    },
+    {
+      "id": "egg-2",
+      "type": "egg",
+      "label": "Преодолеть ступени",
+      "x": 1850,
+      "y": 190
+    },
+    {
+      "id": "egg-3",
+      "type": "egg",
+      "label": "Финишная прямая",
+      "x": 2700,
+      "y": 330
+    }
+  ],
+  "parallax": {
+    "far": 0.15,
+    "mid": 0.35,
+    "near": 0.6
+  },
+  "version": "1.0.0",
+  "foreground": [
+    {
+      "id": "fg-2-1",
+      "asset": "fg-12",
+      "x": 210,
+      "y": 490,
+      "scale": 0.15,
+      "depth": -2,
+      "flipX": false,
+      "alpha": 0.92
+    },
+    {
+      "id": "fg-2-2",
+      "asset": "fg-06",
+      "x": 570,
+      "y": 492,
+      "scale": 0.1,
+      "depth": 8,
+      "flipX": false,
+      "alpha": 0.95
+    },
+    {
+      "id": "fg-2-3",
+      "asset": "fg-02",
+      "x": 960,
+      "y": 490,
+      "scale": 0.09,
+      "depth": 8,
+      "flipX": true,
+      "alpha": 0.95
+    },
+    {
+      "id": "fg-2-4",
+      "asset": "fg-08",
+      "x": 1350,
+      "y": 490,
+      "scale": 0.1,
+      "depth": 7,
+      "flipX": false,
+      "alpha": 0.9
+    },
+    {
+      "id": "fg-2-5",
+      "asset": "fg-03",
+      "x": 1770,
+      "y": 492,
+      "scale": 0.12,
+      "depth": 8,
+      "flipX": true,
+      "alpha": 0.95
+    },
+    {
+      "id": "fg-2-6",
+      "asset": "fg-01",
+      "x": 2190,
+      "y": 490,
+      "scale": 0.1,
+      "depth": 8,
+      "flipX": false,
+      "alpha": 0.95
+    },
+    {
+      "id": "fg-2-7",
+      "asset": "fg-10",
+      "x": 2640,
+      "y": 492,
+      "scale": 0.11,
+      "depth": 7,
+      "flipX": false,
+      "alpha": 0.9
+    },
+    {
+      "id": "fg-2-8",
+      "asset": "fg-09",
+      "x": 2970,
+      "y": 10,
+      "scale": 0.11,
+      "depth": 13,
+      "flipX": false,
+      "alpha": 0.85
+    }
+  ]
+}
