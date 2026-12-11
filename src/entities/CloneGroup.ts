@@ -16,6 +16,7 @@ export class CloneGroup {
     private readonly scene: Phaser.Scene,
     spawnX: number,
     spawnY: number,
+    private readonly glass: boolean,
   ) {
     this.rng = scene.registry.get('rng') as Rng | undefined;
     this.acquire(spawnX, spawnY);
@@ -65,7 +66,10 @@ export class CloneGroup {
   }
 
   update(holding: boolean): void {
-    this.members.forEach((member) => member.update(holding));
+    for (const member of this.members) {
+      member.beginStep();
+      member.update(holding);
+    }
   }
 
   apply(type: PowerUpType): void {
@@ -106,7 +110,7 @@ export class CloneGroup {
       this.members.push(reusable);
       return;
     }
-    this.members.push(new Clony(this.scene, x, y, this.state));
+    this.members.push(new Clony(this.scene, x, y, this.state, this.glass));
   }
 }
 

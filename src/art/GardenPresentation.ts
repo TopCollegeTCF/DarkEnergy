@@ -9,6 +9,15 @@ import { GlassSurface } from './GlassDuo';
 import { drawGardenDecks, makeGardenPortalGlow } from './GardenStructures';
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+const BURST_MS = 480;
+
+interface GlassBurst {
+  shell: GlassSurface;
+  pose: Readonly<Clony['pose']>;
+  size: number;
+  drift: number;
+  age: number;
+}
 
 /** Paints only character art at display resolution; the team engine owns its bodies. */
 export class GardenPresentation {
@@ -20,6 +29,9 @@ export class GardenPresentation {
   private readonly camera: Phaser.Cameras.Scene2D.Camera;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly screenPoint = new Phaser.Math.Vector2();
+  private readonly bursts: GlassBurst[] = [];
+  private readonly satelliteCenter = new Phaser.Math.Vector2();
+  private hasSatelliteCenter = false;
   private members: readonly Clony[] = [];
 
   constructor(
@@ -43,10 +55,20 @@ export class GardenPresentation {
     const leader = members[0];
     const camera = this.camera;
     if (leader && playing) this.orbit += Math.min(delta, 50) * 0.0031;
+    if (leader) {
+      const blend = this.hasSatelliteCenter ? 1 - Math.exp(-Math.min(delta, 50) / 42) : 1;
+      this.satelliteCenter.lerp(leader.pose, blend);
+    }
+    this.hasSatelliteCenter = Boolean(leader);
+    for (let i = this.bursts.length - 1; i >= 0; i--) {
+      const burst = this.bursts[i];
+      burst.age += Math.min(delta, 50);
+      if (burst.age >= BURST_MS) this.bursts.splice(i, 1);
+    }
 
     const motion: CameraMotion = {
       travel: clamp01(camera.worldView.x / Math.max(1, this.level.width - camera.worldView.width)),
-      height: leader ? clamp01(leader.y / this.level.height) : 0.5,
+      height: leader ? clamp01(leader.pose.y / this.level.height) : 0.5,
       frozen: !playing,
     };
     this.scene.game.events.emit('atmosphere:frame', motion);
@@ -54,9 +76,21 @@ export class GardenPresentation {
     for (const member of members) {
       if (!this.shells.has(member)) {
         this.shells.set(member, new GlassSurface(this.scene.textures, 'robot'));
-        member.image.setAlpha(0);
       }
     }
+  }
+
+  burst(member: Clony): void {
+    const shell = this.shells.get(member);
+    if (!shell) return;
+    this.shells.delete(member);
+    this.bursts.push({
+      shell,
+      pose: { ...member.pose },
+      size: GARDEN_ROBOT_DIAMETER * member.state.size,
+      drift: member.velocityX * 4,
+      age: 0,
+    });
   }
 
   private paint(): void {
@@ -75,7 +109,7 @@ export class GardenPresentation {
     ctx.clearRect(0, 0, width, height);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    if (!members.length) return;
+    if (!members.length && !this.bursts.length) return;
 
     const sx = frame.width * dpr / Math.max(1, this.scene.scale.gameSize.width);
     const sy = frame.height * dpr / Math.max(1, this.scene.scale.gameSize.height);
@@ -84,10 +118,13 @@ export class GardenPresentation {
     const refresh = this.scene.time.now >= this.refreshAt;
     if (refresh) this.refreshAt = this.scene.time.now + 30;
     const leader = members[0];
-    const extras = members.length - 1;
+    const extras = Math.max(0, members.length - 1);
     const start = extras ? this.refreshCursor % extras : 0;
     if (refresh && extras) this.refreshCursor += Math.min(extras, 5);
-    const render = (shell: GlassSurface, wx: number, wy: number, size: number, optics: boolean) => {
+    const render = (
+      shell: GlassSurface, wx: number, wy: number, size: number, optics: boolean,
+      stretchX = 1, stretchY = 1, rotation = 0, opacity = 1, shatter = 0,
+    ) => {
       // Phaser has already calculated the render matrix, including camera follow, zoom and shake.
       const { matrix } = camera as unknown as { matrix: Phaser.GameObjects.Components.TransformMatrix };
       const screen = matrix.transformPoint(wx - camera.scrollX, wy - camera.scrollY, this.screenPoint);
@@ -95,28 +132,71 @@ export class GardenPresentation {
       const y = oy + screen.y * sy;
       const w = size * camera.zoom * sx;
       const h = size * camera.zoom * sy;
-      if (x + w / 2 < 0 || y + h / 2 < 0 || x - w / 2 > width || y - h / 2 > height) return;
+      const margin = Math.max(w, h);
+      if (x + margin < 0 || y + margin < 0 || x - margin > width || y - margin > height) return;
       if (optics) {
         shell.reflect(backdrop, x * backdrop.width / width, y * backdrop.height / height,
           Math.max(w * backdrop.width / width, h * backdrop.height / height));
       }
-      shell.paint(ctx, x, y, w, h);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rotation);
+      ctx.globalAlpha = opacity;
+      shell.paint(ctx, 0, 0, w * stretchX, h * stretchY);
+      ctx.restore();
+
+      if (shatter > 0) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(w, h);
+        const reach = 0.27 + 0.96 * (1 - (1 - shatter) ** 2);
+        for (let i = 0; i < 10; i++) {
+          const angle = i * Math.PI * 2 / 10 + Math.sin(i * 3) * 0.21;
+          ctx.save();
+          ctx.translate(Math.cos(angle) * reach, Math.sin(angle) * reach + shatter ** 2 * 0.34);
+          ctx.rotate(angle + shatter * (i % 2 ? 3 : -3));
+          ctx.globalAlpha = (1 - shatter) ** 2;
+          ctx.fillStyle = i % 2 ? '#f0ceff' : '#9ad9ef';
+          ctx.beginPath();
+          ctx.moveTo(-0.06, 0);
+          ctx.lineTo(0.08, -0.024);
+          ctx.lineTo(0.04, 0.038);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
     };
 
     for (let i = 0; i < members.length; i++) {
       const member = members[i];
       const optics = refresh && (i === 0 || (i - 1 - start + extras) % extras < 5);
-      render(this.shells.get(member)!, member.x, member.y, GARDEN_ROBOT_DIAMETER * member.state.size, optics);
+      const { x, y, scaleX, scaleY, rotation } = member.pose;
+      render(this.shells.get(member)!, x, y, GARDEN_ROBOT_DIAMETER * member.state.size,
+        optics, scaleX, scaleY, rotation);
     }
-    const radius = satelliteOrbitRadius(leader.state.size);
-    render(this.satellite, leader.x + Math.cos(this.orbit) * radius,
-      leader.y + Math.sin(this.orbit) * radius, GARDEN_SATELLITE_DIAMETER, refresh);
+    if (leader) {
+      const radius = satelliteOrbitRadius(leader.state.size);
+      render(this.satellite, this.satelliteCenter.x + Math.cos(this.orbit) * radius,
+        this.satelliteCenter.y + Math.sin(this.orbit) * radius, GARDEN_SATELLITE_DIAMETER, refresh);
+    }
+
+    for (const { shell, pose, size, drift, age } of this.bursts) {
+      const flash = Math.sin(Math.PI * 0.5 * clamp01(age / 65));
+      const shatter = clamp01((age - 65) / (BURST_MS - 65));
+      const fade = (1 - shatter) ** 3;
+      render(shell, pose.x + drift * shatter, pose.y - 12 * shatter, size, false,
+        (pose.scaleX + 0.26 * flash) * (1 - 0.7 * shatter),
+        (pose.scaleY - 0.22 * flash) * (1 - 0.7 * shatter),
+        pose.rotation + shatter, fade, shatter);
+    }
   }
 
   destroy(): void {
     this.scene.game.events.off(Phaser.Core.Events.POST_RENDER, this.paint, this);
     this.ctx.clearRect(0, 0, this.overlay.width, this.overlay.height);
     this.shells.clear();
+    this.bursts.length = 0;
     this.members = [];
   }
 }

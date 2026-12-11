@@ -64,7 +64,7 @@ export class GameScene extends Phaser.Scene {
     if (canvas && glass) this.garden = new GardenPresentation(this, canvas, glass, this.level);
     else this.drawParallax(palette);
 
-    this.group = new CloneGroup(this, this.level.spawn.x, this.level.spawn.y);
+    this.group = new CloneGroup(this, this.level.spawn.x, this.level.spawn.y, Boolean(this.garden));
     this.flap = new FlapController(this);
     this.recorder = new ReplayRecorder(() => this.time.now);
     this.flap.onFlap = () => {
@@ -98,18 +98,26 @@ export class GameScene extends Phaser.Scene {
       });
       this.perf.sample(performance.now() - startedAt, delta);
 
-      this.cameraRig.followCentroid(this.group.centroidX, this.group.centroidY);
-
       const currentLeader = this.group.first;
       if (currentLeader && currentLeader.y > this.level.height + 120) {
         this.kill(currentLeader);
       }
       if (this.group.size === 0 && this.phase.set('dying')) {
         this.flap.setEnabled(false);
-        this.time.delayedCall(400, () => this.scene.restart());
+        this.time.delayedCall(540, () => this.scene.restart());
       }
     }
 
+    let renderX = 0;
+    let renderY = 0;
+    for (const member of this.group.all) {
+      member.render(this.physicsClock.interpolation, delta);
+      renderX += member.pose.x;
+      renderY += member.pose.y;
+    }
+    if (this.group.size) {
+      this.cameraRig.followCentroid(renderX / this.group.size, renderY / this.group.size);
+    }
     this.garden?.update(this.group.all, delta, this.phase.is('playing'));
 
     this.debug.update({
@@ -160,6 +168,12 @@ export class GameScene extends Phaser.Scene {
       if (isHazardLabel(other)) {
         const member = this.memberFromPair(pair);
         if (member) this.kill(member);
+      } else if (other === 'platform' && Math.abs(pair.collision.normal.y) > 0.7) {
+        const member = this.memberFromPair(pair);
+        if (!member) continue;
+        const platform = pair.bodyA === member.body ? pair.bodyB : pair.bodyA;
+        const direction = Math.sign(platform.position.y - member.y);
+        member.impact(direction, member.incomingY * direction);
       } else if (other === PORTAL_LABEL) {
         this.finish();
       } else if (this.levelRuntime.tryCollectEgg(pair)) {
@@ -184,8 +198,23 @@ export class GameScene extends Phaser.Scene {
     if (!this.phase.is('playing')) return;
     const x = member.x;
     const y = member.y;
+    if (this.garden) {
+      this.garden.burst(member);
+    } else {
+      const { sprite } = member;
+      const echo = this.add.image(x, y, sprite.texture.key).setDepth(10)
+        .setScale(sprite.scaleX, sprite.scaleY).setRotation(sprite.rotation).setTint(0xf4c6ff);
+      this.tweens.chain({
+        targets: echo,
+        tweens: [
+          { scaleX: sprite.scaleX * 1.28, scaleY: sprite.scaleY * 0.78, duration: 85, ease: 'Sine.Out' },
+          { scaleX: 0.1, scaleY: 0.1, alpha: 0, angle: echo.angle + 65, y: y - 18, duration: 300, ease: 'Quad.Out' },
+        ],
+        onComplete: () => echo.destroy(),
+      });
+    }
     this.group.kill(member);
-    this.cameraRig.shake();
+    this.cameraRig.shake(95, 0.0015);
     getBus(this).emit('clone:died', { x, y });
     this.emitHud();
   }

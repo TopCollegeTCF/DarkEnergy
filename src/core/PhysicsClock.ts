@@ -30,6 +30,10 @@ export class PhysicsClock {
     return this.stepsLastFrame;
   }
 
+  get interpolation(): number {
+    return Math.min(1, this.accumulator / FIXED_STEP_MS);
+  }
+
   reset(): void {
     this.accumulator = 0;
     this.stepsLastFrame = 0;

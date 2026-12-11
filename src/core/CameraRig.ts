@@ -17,7 +17,7 @@ export class CameraRig {
 
     // Невидимый якорь: камера следует за ним, а мы сами задаём центроид стаи.
     this.anchor = scene.add.zone(0, 0, 1, 1);
-    this.camera.startFollow(this.anchor, true, 0.1, 0.1, this.offsetX, 0);
+    this.camera.startFollow(this.anchor, false, 0.1, 0.1, this.offsetX, 0);
   }
 
   followCentroid(x: number, y: number): void {

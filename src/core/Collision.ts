@@ -6,6 +6,7 @@ export type LabeledBody = MatterBody & { label: string };
 export interface CollisionPair {
   bodyA: LabeledBody;
   bodyB: LabeledBody;
+  collision: { normal: { x: number; y: number } };
 }
 
 export interface CollisionEvent {
