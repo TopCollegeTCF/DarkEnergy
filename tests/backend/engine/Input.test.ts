@@ -82,6 +82,21 @@ describe('Input', () => {
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
+  it('не вызывает новую подписку при смене сцены из обработчика', () => {
+    const input = new Input<Action>(bindings);
+    const next = vi.fn();
+    const first = vi.fn(() => {
+      off();
+      input.onPress('debug', next);
+    });
+    const off = input.onPress('debug', first);
+    input.inject('debug', true);
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(next).not.toHaveBeenCalled();
+    input.inject('debug', true);
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
   it('выключенный ввод не принимает нажатия', () => {
     const input = new Input<Action>(bindings);
     input.setEnabled(false);

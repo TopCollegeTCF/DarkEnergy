@@ -173,7 +173,10 @@ export class Input<A extends string = string> {
     if (!this.enabled && event.down) return;
     this.eventCount += 1;
     this.queue.push(event);
-    if (event.down) this.listeners.get(event.action)?.forEach((callback) => callback());
+    if (event.down) {
+      // A restart replaces its own binding while it runs; don't dispatch to the new scene.
+      for (const callback of [...(this.listeners.get(event.action) ?? [])]) callback();
+    }
   }
 
   private readonly onPointerDown = (event: PointerEvent): void => {
