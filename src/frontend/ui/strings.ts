@@ -8,6 +8,7 @@ export const strings = {
     won: 'Маршрут пройден', lost: 'Стая потеряна', retry: 'Повторить',
     home: 'В главное меню', next: 'Следующий уровень', eggs: 'Яйца',
     survivors: 'Клонов дошло', time: 'Время', ready: 'Доступен',
+    routesComplete: 'Маршруты пройдены', bestTime: 'Лучшее время', bestEggs: 'Рекорд по яйцам',
     locked: 'Сначала пройди предыдущий маршрут',
   },
   en: {
@@ -18,6 +19,7 @@ export const strings = {
     won: 'Route complete', lost: 'Flock lost', retry: 'Try again',
     home: 'Main menu', next: 'Next level', eggs: 'Eggs',
     survivors: 'Clones through', time: 'Time', ready: 'Available',
+    routesComplete: 'Routes cleared', bestTime: 'Best time', bestEggs: 'Egg record',
     locked: 'Complete the previous route first',
   },
 } as const;

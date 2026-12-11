@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { GameEventBus, RunSummary } from '../../backend/engine/core/Events';
 import { LEVEL_IDS, loadLevel } from '../../game/levels/loader';
 import { canFly, nextRoute, formatFlightTime } from './navigation';
+import { recordFlight, type FlightRecord } from './flightLog';
 import { strings, type Language } from './strings';
 import city0 from './art/city-0.webp';
 import city1 from './art/city-1.webp';
@@ -19,7 +20,10 @@ const city = [city0, city1, city2, city3, city4];
 export function mountShell(game: Phaser.Game): void {
   const app = document.querySelector<HTMLElement>('#shell')!;
   const stage = document.querySelector<HTMLElement>('#game')!;
+  stage.tabIndex = -1;
   const completed = new Set<string>();
+  const records = new Map<string, FlightRecord>();
+  let resultMarks = { newTime: false, newEggs: false };
   let route: Route = { screen: 'menu' };
   let language: Language = 'ru';
   let tips = true;
@@ -70,6 +74,7 @@ export function mountShell(game: Phaser.Game): void {
     route = next;
     render();
     if (next.screen === 'game') {
+      stage.focus({ preventScroll: true });
       game.scale.refresh();
       game.scene.start('HUD');
       game.scene.start('Game', { levelId: next.id });
@@ -109,15 +114,20 @@ export function mountShell(game: Phaser.Game): void {
       panel.append(actions);
     } else if (s === 'levels') {
       panel.append(el('h1', t.levelList));
+      const progress = el('p', `${t.routesComplete}: ${completed.size} / ${LEVEL_IDS.length}`, 'de-route-count');
       const list = el('div', '', 'de-levels');
       LEVEL_IDS.forEach((id, i) => {
+        const level = loadLevel(id);
+        const record = records.get(id);
         const available = canFly(LEVEL_IDS, completed, id);
         const row = button(String(i + 1).padStart(2, '0') + '  /  ' + levelName(id), () => goTo({ screen: 'game', id }), 'route');
-        row.append(el('small', available ? (completed.has(id) ? '✓' : t.ready) : t.locked));
+        row.append(el('small', available ? (completed.has(id) ? '✓ ' + t.won : t.ready) : t.locked));
+        if (record) row.append(el('small', `${t.bestTime}: ${formatFlightTime(record.bestTimeMs)}  ·  ${t.eggs}: ${record.bestEggs}`));
+        row.dataset.level = level.id;
         row.disabled = !available;
         list.append(row);
       });
-      panel.append(list, button(t.back, () => goTo({ screen: 'menu' })));
+      panel.append(progress, list, button(t.back, () => goTo({ screen: 'menu' })));
     } else if (s === 'settings') {
       panel.append(el('h1', t.settings));
       const controls = el('div', '', 'de-settings');
@@ -140,6 +150,10 @@ export function mountShell(game: Phaser.Game): void {
         box.append(el('strong', value), el('small', label));
         stats.append(box);
       }
+      if (result.won && (resultMarks.newTime || resultMarks.newEggs)) {
+        const labels = [resultMarks.newTime ? t.bestTime : '', resultMarks.newEggs ? t.bestEggs : ''].filter(Boolean);
+        panel.append(el('p', labels.join('  ·  '), 'de-record'));
+      }
       const actions = el('div', '', 'de-actions');
       if (next) actions.append(button(t.next, () => goTo({ screen: 'game', id: next }), 'primary'));
       actions.append(button(t.retry, () => goTo({ screen: 'game', id: result.levelId }), next ? '' : 'primary'),
@@ -155,7 +169,12 @@ export function mountShell(game: Phaser.Game): void {
   function finish(data: RunSummary) {
     if (route.screen !== 'game' || route.id !== data.levelId) return;
     last = data;
-    if (data.won) completed.add(data.levelId);
+    const updated = recordFlight(records, data);
+    resultMarks = updated;
+    if (data.won && updated.record) {
+      records.set(data.levelId, updated.record);
+      completed.add(data.levelId);
+    }
     queueMicrotask(() => { if (route.screen === 'game' && last === data) goTo({ screen: 'result' }); });
   }
   function flight({ kind }: { kind: 'flap' | 'hold' }) {
