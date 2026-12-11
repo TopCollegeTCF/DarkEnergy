@@ -26,11 +26,14 @@ export interface CollectedPowerUp {
  * и их визуал. GameScene остаётся оркестратором и не знает, как устроен уровень.
  */
 export class LevelRuntime {
-  eggsCollected = 0;
+  private readonly collectedEggs = new Set<string>();
+
+  get eggsCollected(): number { return this.collectedEggs.size; }
+  get collectedEggIds(): readonly string[] { return [...this.collectedEggs]; }
 
   private readonly colliders: PhysicsCollider[] = [];
   private readonly powerups: SensorObject[] = [];
-  private readonly eggs: SensorObject[] = [];
+  private readonly eggs: (SensorObject & { id: string })[] = [];
   private readonly saws: Sprite[] = [];
 
   constructor(
@@ -62,8 +65,9 @@ export class LevelRuntime {
     const index = this.eggs.findIndex((item) => item.collider === collider);
     if (index < 0) return false;
     const [item] = this.eggs.splice(index, 1);
-    if (item) this.removeSensor(item);
-    this.eggsCollected += 1;
+    if (!item) return false;
+    this.removeSensor(item);
+    this.collectedEggs.add(item.id);
     return true;
   }
 
@@ -84,6 +88,7 @@ export class LevelRuntime {
     this.colliders.length = 0;
     this.powerups.length = 0;
     this.eggs.length = 0;
+    this.collectedEggs.clear();
     this.saws.length = 0;
   }
 
@@ -176,7 +181,7 @@ export class LevelRuntime {
         sensor: true,
         ...SENSOR_GROUPS,
       }));
-      this.eggs.push({ collider, sprite: this.sprite(TEXTURES.egg, egg.x, egg.y) });
+      this.eggs.push({ id: egg.id, collider, sprite: this.sprite(TEXTURES.egg, egg.x, egg.y) });
     }
   }
 

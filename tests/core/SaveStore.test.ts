@@ -56,8 +56,8 @@ describe('SaveStore', () => {
     setStorageAdapter(backend);
     try {
       const progress = loadProgress();
-      expect(progress.unlocked).toEqual(['level-01', 'level-02']);
-      expect(progress.eggs).toEqual({ 'level-01': 2 });
+      expect(progress.legacyUnlocked).toEqual(['level-01', 'level-02']);
+      expect(progress.levels['level-01']).toEqual({ completed: true, eggs: [false, false, false], legacyEggCount: 2 });
       expect(backend.getItem('darkenergy:progress')).not.toBeNull();
     } finally { setStorageAdapter(undefined); }
   });

@@ -1,5 +1,5 @@
 import type { GameEventBus, RunSummary } from '../../core/Events';
-import { loadProgress, saveProgress } from '../../meta/progress';
+import { getUnlockedLevelIds, loadProgress, recordLevelCompletion, type Progress } from '../../backend/storage/progress';
 import { loadSettings, saveSettings } from '../../backend/storage/settings';
 import { getStorageStatus } from '../../backend/storage/storage';
 import { LEVEL_IDS, loadLevel } from '../../levels/loader';
@@ -27,16 +27,17 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
   const unlocked = new Set<string>();
   const completed = new Set<string>();
   const records = new Map<string, FlightRecord>();
-  function readProgress() {
-    const progress = loadProgress();
-    progress.unlocked.forEach(id => unlocked.add(id));
-    (progress.completed ?? Object.keys(progress.eggs)).forEach(id => completed.add(id));
-    for (const id of new Set([...Object.keys(progress.eggs), ...Object.keys(progress.bestTimes ?? {})])) {
-      const current = records.get(id);
-      const storedTime = progress.bestTimes?.[id];
-      const bestTimeMs = current?.bestTimeMs === undefined ? storedTime :
-        storedTime === undefined ? current.bestTimeMs : Math.min(current.bestTimeMs, storedTime);
-      records.set(id, { bestEggs: Math.max(current?.bestEggs ?? 0, progress.eggs[id] ?? 0), bestTimeMs });
+  function readProgress(progress: Progress = loadProgress()) {
+    unlocked.clear();
+    completed.clear();
+    records.clear();
+    getUnlockedLevelIds(LEVEL_IDS, progress).forEach(id => unlocked.add(id));
+    for (const [id, record] of Object.entries(progress.levels)) {
+      if (record.completed) completed.add(id);
+      records.set(id, {
+        bestEggs: Math.max(record.eggs.filter(Boolean).length, record.legacyEggCount ?? 0),
+        bestTimeMs: record.bestTimeMs,
+      });
     }
   }
   readProgress();
@@ -191,22 +192,20 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
   function finish(data: RunSummary) {
     if (route.screen !== 'game' || route.id !== data.levelId) return;
     last = data;
-    if (data.won) readProgress(); // Don't overwrite a better run saved by another tab.
-    const updated = recordFlight(records, data);
-    resultMarks = updated;
-    if (data.won && updated.record) {
-      records.set(data.levelId, updated.record);
-      completed.add(data.levelId);
-      unlocked.add(data.levelId);
-      const next = nextRoute(LEVEL_IDS, data.levelId);
-      if (next !== undefined) unlocked.add(next);
-      saveProgress({
-        unlocked: [...unlocked],
-        completed: [...completed],
-        eggs: Object.fromEntries([...records].map(([id, record]) => [id, record.bestEggs])),
-        bestTimes: Object.fromEntries([...records].flatMap(([id, record]) =>
-          record.bestTimeMs === undefined ? [] : [[id, record.bestTimeMs]])),
+    if (data.won) {
+      readProgress(); // Don't overwrite a better run saved by another tab.
+      const progress = recordLevelCompletion({
+        levelId: data.levelId,
+        eggIdsInOrder: loadLevel(data.levelId).eggs.map(egg => egg.id),
+        collectedEggIds: data.collectedEggIds,
+        elapsedMs: data.elapsedMs,
       });
+      const stored = progress.levels[data.levelId];
+      const bestEggs = stored ? Math.max(stored.eggs.filter(Boolean).length, stored.legacyEggCount ?? 0) : 0;
+      resultMarks = recordFlight(records, { ...data, eggs: bestEggs });
+      readProgress(progress);
+    } else {
+      resultMarks = { newTime: false, newEggs: false };
     }
     queueMicrotask(() => { if (route.screen === 'game' && last === data) goTo({ screen: 'result' }); });
   }

@@ -17,6 +17,7 @@ export interface RunSummary {
   won: boolean;
   eggs: number;
   eggsTotal: number;
+  collectedEggIds: readonly string[];
   survivors: number;
   deaths: number;
   elapsedMs: number;

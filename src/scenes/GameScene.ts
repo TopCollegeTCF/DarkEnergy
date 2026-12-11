@@ -381,6 +381,7 @@ export class GameScene implements Scene {
       won,
       eggs: this.levelRuntime.eggsCollected,
       eggsTotal: this.levelRuntime.eggsTotal,
+      collectedEggIds: this.levelRuntime.collectedEggIds,
       survivors: this.group.size,
       deaths: this.group.deaths,
       elapsedMs: this.elapsedMs,
