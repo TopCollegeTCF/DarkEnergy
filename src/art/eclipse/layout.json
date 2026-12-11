@@ -1,0 +1,363 @@
+{
+  "bands": [
+    {
+      "name": "blue",
+      "top": 171.42857142857144,
+      "width": 2200
+    },
+    {
+      "name": "purple",
+      "top": 135.0,
+      "width": 2520
+    },
+    {
+      "name": "mid",
+      "top": 135.0,
+      "width": 3160
+    },
+    {
+      "name": "near",
+      "top": 190.0,
+      "width": 3830
+    },
+    {
+      "name": "front",
+      "top": 0.0,
+      "width": 4370
+    }
+  ],
+  "provenance": [
+    {
+      "sprite": "01_foreground/gears/gear-round-base.png",
+      "sha256": "d17217575eb1ab884e4d28fbf0acce12fa54aa3e2cb8245cec8c7a66881adb35"
+    },
+    {
+      "sprite": "01_foreground/mushrooms/mushrooms_4676_056-redrawn.png",
+      "sha256": "e15edc9e9b2e16e8e5f7ece4f0209de5fb5a2190217d29989f1727612813c945"
+    },
+    {
+      "sprite": "01_foreground/mushrooms/mushrooms_4680_008-redrawn.png",
+      "sha256": "7025e9a202efb9db19c27b348e9b4e059770298cbe8bdcd24acfe0ff8d1976a7"
+    },
+    {
+      "sprite": "01_foreground/plants-grass/berry-hedge-modular.png",
+      "sha256": "9c97fc40de98fb3774fbf171dd01807fe522fc0c1f6b80418fb4d797d9c29455"
+    },
+    {
+      "sprite": "01_foreground/plants-grass/columnar-bramble-modular.png",
+      "sha256": "d3fcfb57a9b8f52f9fe2ba719f21c44ae1fe758f75bcae556e99248e0fce1a94"
+    },
+    {
+      "sprite": "01_foreground/plants-grass/fern-fountain-modular.png",
+      "sha256": "de4d493990e8fb572c537ef37f625590460c49660d7411bc7f2ad7a2488725be"
+    },
+    {
+      "sprite": "01_foreground/plants-grass/plants-grass_4676_021-redrawn.png",
+      "sha256": "2c8724cae0dc0e4fd86a4716487be6ee64e2235415b3b60dcc4bf236f05f3723"
+    },
+    {
+      "sprite": "01_foreground/plants-grass/plants-grass_4676_051-redrawn.png",
+      "sha256": "0de69b5e7322d1d3da54c2624dfc1dc9779910a65121bb200516abb949519f52"
+    },
+    {
+      "sprite": "01_foreground/plants-grass/plants-grass_4680_004-redrawn.png",
+      "sha256": "f6e553317ccc66a733f9baa438fc59a1b06066b81466f7a6ce95f1cf1b5d421d"
+    },
+    {
+      "sprite": "01_foreground/plants-grass/spear-leaf-rosette-modular.png",
+      "sha256": "422d17987625994b1f91d7eaef09e3f08ac32af95f89405bc1193acf44e6142b"
+    },
+    {
+      "sprite": "01_foreground/rocks-rubble/rocks-rubble_4676_107-redrawn.png",
+      "sha256": "d09c9292ee9a08d168eda35066707601bfd96f28219f6ccbdc62e563bded86d0"
+    },
+    {
+      "sprite": "01_foreground/ropes-vines/ropes-vines_4676_005-redrawn.png",
+      "sha256": "46c240900bae7d539469d3548b1d4832523324628ed7f80374ced866d508d59f"
+    },
+    {
+      "sprite": "01_foreground/ropes-vines/ropes-vines_4680_003-redrawn.png",
+      "sha256": "a04486ce768d9fff30eb0a92cdb150f7f034f8faa570e68afd206f6aeea89f83"
+    },
+    {
+      "sprite": "01_foreground/structures-debris/structures-debris_4676_096-redrawn.png",
+      "sha256": "ce8d4250d350ff5c663320d71f103006ee7b0caf1d17a661e05a1a104ae9d992"
+    },
+    {
+      "sprite": "01_foreground/structures-debris/structures-debris_4676_104-redrawn.png",
+      "sha256": "04b5e1505ff4769c4d2ef51d27eefd3a91b36dd84cb9d35f8bc414110d78ab4a"
+    },
+    {
+      "sprite": "01_foreground/trees-roots/trees-roots_4676_001-redrawn.png",
+      "sha256": "c859eb06319402cfe392e48105c2887c82bc86aa0d2fe0e242edcf77977aa304"
+    },
+    {
+      "sprite": "01_foreground/trees-roots/trees-roots_4680_002-redrawn.png",
+      "sha256": "4ec876d6f4d3541845bd065c22b03d05b4e61c6d02dccafdd54fa872b6279cc0"
+    },
+    {
+      "sprite": "02_near-midground/bridges-pipes/bridges-pipes_4677_020-redrawn.png",
+      "sha256": "6f046645763ee1bac6933c0e618d226ea58ade1b11082e3adc5bc9bf5f27b34a"
+    },
+    {
+      "sprite": "02_near-midground/bridges-pipes/bridges-pipes_4677_035-redrawn.png",
+      "sha256": "07fe61ff4fe05c52d88403352aa36b74b7853b7437ded91cdd778e4331d5c953"
+    },
+    {
+      "sprite": "02_near-midground/buildings-ruins/buildings-ruins_4677_001-redrawn.png",
+      "sha256": "1d732d63b2c3d075ed8325eb801aaaf9520074ffbd29f1d8bb2f93bb75277c10"
+    },
+    {
+      "sprite": "02_near-midground/buildings-ruins/buildings-ruins_4677_003-redrawn.png",
+      "sha256": "aa8f8d3501f8715c55560e720fd94c761cda254406bd11f6fdfda40cb34fb7a7"
+    },
+    {
+      "sprite": "02_near-midground/buildings-ruins/buildings-ruins_4677_011-redrawn.png",
+      "sha256": "4e0ff935f97c5dabd20282ca238a630c8bb1f24057cd2b93c43e725476c54d55"
+    },
+    {
+      "sprite": "02_near-midground/buildings-ruins/buildings-ruins_4677_013-redrawn.png",
+      "sha256": "f93fabdf8f59c2bc4405a4728354db3217bc56e5608cd05b8988b0f4f9a31e88"
+    },
+    {
+      "sprite": "02_near-midground/buildings-ruins/buildings-ruins_4677_015-redrawn.png",
+      "sha256": "a6c71f2134f5e74ce6a6daf9bdc095a1a9374d5bbf42b140fdaef1e53ee070ca"
+    },
+    {
+      "sprite": "02_near-midground/buildings-ruins/buildings-ruins_4677_017-redrawn.png",
+      "sha256": "a759559b8862ab27579c91389ac84082ba5d2548c075ec4e2fb33a3d547c5dac"
+    },
+    {
+      "sprite": "02_near-midground/buildings-ruins/buildings-ruins_4677_018-redrawn.png",
+      "sha256": "64a3e8f3ca28fa9f2f1b71d858572ba68e26ea69c773b0d8439dec5bcafee320"
+    },
+    {
+      "sprite": "02_near-midground/props-machinery/props-machinery_4677_029-redrawn.png",
+      "sha256": "ac3820481a123c43e04caaf73cb9f9ffd1f5d8067eeddee64708f315a7a3010f"
+    },
+    {
+      "sprite": "02_near-midground/props-machinery/props-machinery_4677_030-redrawn.png",
+      "sha256": "539428d1c59e8ad3ee028bdb4be4373f65ee3c56e81a3f00a80bc868475f10c6"
+    },
+    {
+      "sprite": "02_near-midground/rocks-rubble/rocks-rubble_4677_047-redrawn.png",
+      "sha256": "6e0576a12893dc8546d935eb8e0b7ce0b60e7ce1d7b8081ec4aab4bc1c0a20b3"
+    },
+    {
+      "sprite": "02_near-midground/rocks-rubble/rocks-rubble_4677_049-redrawn.png",
+      "sha256": "f221194b82da9627d3dce8b9e92bc55adcc2cb07899e8df35a89a62a0bbf1876"
+    },
+    {
+      "sprite": "02_near-midground/rocks-rubble/rocks-rubble_4677_059-redrawn.png",
+      "sha256": "b339b21a929d4c0e903f4e6dda3bc15aabac8a8949a5ceaa40203e48adca0139"
+    },
+    {
+      "sprite": "02_near-midground/trees-roots/trees-roots_4677_022-redrawn.png",
+      "sha256": "3a17efd62aef2714a3c9277d9ac3ddc657d7615d261edf25c1326f5f116cb37a"
+    },
+    {
+      "sprite": "02_near-midground/trees-roots/trees-roots_4677_025-redrawn.png",
+      "sha256": "fc837a54d7c1409c276dcf1184f49f7b1650539f72f090352d79674065d957de"
+    },
+    {
+      "sprite": "02_near-midground/trees-roots/trees-roots_4677_027-redrawn.png",
+      "sha256": "700fb20283a4e10b65c66c8dcb286ddec60704c49652701793d4cf6b0a5588ee"
+    },
+    {
+      "sprite": "02_near-midground/trees-roots/trees-roots_4677_028-redrawn.png",
+      "sha256": "e0b87a01cff725cb88507f43584b12d8598e75e5781fa7445814a9cf07db944d"
+    },
+    {
+      "sprite": "02_near-midground/vegetation/vegetation_4677_069-redrawn.png",
+      "sha256": "5f01d899adca9160d526fc38d4f29a75bb16bdf19226a56babc165aa0d2cd037"
+    },
+    {
+      "sprite": "02_near-midground/vegetation/vegetation_4677_073-redrawn.png",
+      "sha256": "578908c4ee63e8e91ae12f62d6c0db3a55cbad0b163d292799f95ad57a358c65"
+    },
+    {
+      "sprite": "02_near-midground/vegetation/vegetation_4677_074-redrawn.png",
+      "sha256": "919accdfbd29dea5ac5b475e01d2178e67b5540aec02370f9411c09411da9004"
+    },
+    {
+      "sprite": "03_midground/bridges-pipes/bridges-pipes_4679_027-redrawn.png",
+      "sha256": "dd41bfdd8746c8b29d34beb5baf91540fed51816b98320545ebea640e4fa5cbc"
+    },
+    {
+      "sprite": "03_midground/bridges-pipes/bridges-pipes_4679_029-redrawn.png",
+      "sha256": "b0cb57e4ae664c0fa0e746854c9dc243cfd747bb33da993ed05306c89a98ebf8"
+    },
+    {
+      "sprite": "03_midground/bridges-pipes/bridges-pipes_4679_031-redrawn.png",
+      "sha256": "59314ea8f6adcccdcc25341e1f54f1cc37f1bde4266ed79675df0eca01bfd3f6"
+    },
+    {
+      "sprite": "03_midground/bridges-pipes/bridges-pipes_4679_034-redrawn.png",
+      "sha256": "384ced7abffc3aad3bca13230c5379f96e35f2f7ce36136eb9d12195fc11e544"
+    },
+    {
+      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_001-redrawn.png",
+      "sha256": "88d4743b858343ff5f3c7ed309369d2dc7cf5a5d1a72801cb3f272babc610da6"
+    },
+    {
+      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_003-redrawn.png",
+      "sha256": "01fe03db00cfc193dc23e4ffc6f2bf8e070198a81f421cdec8db652d97121a95"
+    },
+    {
+      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_004-redrawn.png",
+      "sha256": "a56c42918228b595ecfb4c84f3e79fd51e514066f31d56d927c3b0757c44688e"
+    },
+    {
+      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_005-redrawn.png",
+      "sha256": "ec5abae8e5add5c5b40b0ea4bbf873b3f120b7394a2c588e0e88c07d4b4bd3fa"
+    },
+    {
+      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_007-redrawn.png",
+      "sha256": "969131196c2b042d383ba0142c5f8109d3a7438374dbf51493f341b2709b85e8"
+    },
+    {
+      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_009-redrawn.png",
+      "sha256": "1b45f046d995d98deae9574956e93af54536ece909d5330a4ddcac4898532536"
+    },
+    {
+      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_011-redrawn.png",
+      "sha256": "ce709d7410c38bbd4d815698060e8eefb495c2f05378b2894e14c6967af62d32"
+    },
+    {
+      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_013-redrawn.png",
+      "sha256": "00fea003972b0bc3bec43fd3e01c6ec9fed8c4427e9bfde3305c806bc22ab035"
+    },
+    {
+      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_015-redrawn.png",
+      "sha256": "e336cc17bbf2a7134d5ff0d456d4ad833cdbf3903a75f825ddfc2f50e4c0160a"
+    },
+    {
+      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_016-redrawn.png",
+      "sha256": "3176bc8b50be1578c07df60748f4f8e89f0969ce10c46ab8a4a16da4b21feb37"
+    },
+    {
+      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_018-redrawn.png",
+      "sha256": "b7bf117f1f6c23c19eed226eb9a9945b62a98afa2a7de8fede00bdcc47ab3d2d"
+    },
+    {
+      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_020-redrawn.png",
+      "sha256": "afca067d7040960ae35c60cbb39dc6756737aa6b04ee9281eb0e7c6f0e2417d2"
+    },
+    {
+      "sprite": "03_midground/terrain-platforms/terrain-platforms_4679_050-redrawn.png",
+      "sha256": "2f7fd8831329facb3a832093ed9e0e2be536cff7898843654a59537e39d747ce"
+    },
+    {
+      "sprite": "03_midground/terrain-platforms/terrain-platforms_4679_054-redrawn.png",
+      "sha256": "c0c2c5e4e2a83c763e4b49a2cc45fdbc6d3be334e1e322ff3665c816b81614e3"
+    },
+    {
+      "sprite": "03_midground/waterfalls/waterfalls_4679_039-redrawn.png",
+      "sha256": "569da78504746527205f6ad3b245586bad116e24f79ea02997476687f40be0ec"
+    },
+    {
+      "sprite": "03_midground/waterfalls/waterfalls_4679_042-redrawn.png",
+      "sha256": "6a5f8725a22344d9399edb379cfc7df7fccfc6139f592573b35a39c86857e34d"
+    },
+    {
+      "sprite": "04_far-purple/bridges/bridges_4681_007-redrawn.png",
+      "sha256": "0727a7ad5f8589cec9412d03f380654bf701b0d33dfbd8480a1919e4a13a86f6"
+    },
+    {
+      "sprite": "04_far-purple/bridges/bridges_4681_008-redrawn.png",
+      "sha256": "01c289206a5497649d81cc8fbb7cfef79ae552e267f2f8730ddc9ae636c35c59"
+    },
+    {
+      "sprite": "04_far-purple/mountains-terrain/mountains-terrain_4681_012-redrawn.png",
+      "sha256": "2a4b6c138c9ef5373442c624de8939b3cede80834f1b5002141a683de77732eb"
+    },
+    {
+      "sprite": "04_far-purple/mountains-terrain/mountains-terrain_4681_014-redrawn.png",
+      "sha256": "ada51930cd6e2435eb3c03120e7b91d8cba0e9905a23381831302e776d0ed44c"
+    },
+    {
+      "sprite": "04_far-purple/skyline/skyline_4681_001-redrawn.png",
+      "sha256": "fb216255a93a634b873c6bd821d04bf0de933ca9c59874b599f8e9f11ad17754"
+    },
+    {
+      "sprite": "04_far-purple/skyline/skyline_4681_002-redrawn.png",
+      "sha256": "958dcdf6d68495371d934d3bd9b7141b95881f77b74c0cb78226b3b430cf5c59"
+    },
+    {
+      "sprite": "04_far-purple/skyline/skyline_4681_003-redrawn.png",
+      "sha256": "6b2038abf5f0e43f77269f8a98b5d1fa27cd266cb69f7b1bacd4b9324453781b"
+    },
+    {
+      "sprite": "04_far-purple/skyline/skyline_4681_004-redrawn.png",
+      "sha256": "fcd8d3755b05ffc7b139ecacb0140c699af806b2ca955e9c3f77ae6905951da8"
+    },
+    {
+      "sprite": "04_far-purple/skyline/skyline_4681_005-redrawn.png",
+      "sha256": "5e74e465b1b5b8f55a0428f8eb34c7b773a3f66bcbd093517ea21e2961cfa82e"
+    },
+    {
+      "sprite": "04_far-purple/skyline/skyline_4681_006-redrawn.png",
+      "sha256": "e25d1046ba56e4eb5ad3dc4b70c9400ac4a85841a095f725f74f06a6b2b5c6fd"
+    },
+    {
+      "sprite": "04_far-purple/waterfalls/waterfalls_4681_011-redrawn.png",
+      "sha256": "b9038bf735ebd7eb7e3984009e9d88afeb005eabd4bc9ce2ff65af48def32757"
+    },
+    {
+      "sprite": "05_far-blue/bridges/bridges_4678_022-redrawn.png",
+      "sha256": "20f61a2fbf76d03eea4c34dd04ca37b971912b9fa7034241eb9340b4778482b9"
+    },
+    {
+      "sprite": "05_far-blue/clouds/clouds_4678_016-redrawn.png",
+      "sha256": "7882c771351e6888844fa533344e208b3e305847b81ff076f9b55b3f8d278a4e"
+    },
+    {
+      "sprite": "05_far-blue/mountains-terrain/mountains-terrain_4678_029-redrawn.png",
+      "sha256": "a7b46a4bede7bb3c949d1b8ae2fcfd4841a278bba4c42a8f07f95537d17ce4fe"
+    },
+    {
+      "sprite": "05_far-blue/mountains-terrain/mountains-terrain_4678_032-redrawn.png",
+      "sha256": "4bc03925ded2b92615684e3f874e61bbd3222ea54a93a2214bae595885da2212"
+    },
+    {
+      "sprite": "05_far-blue/mountains-terrain/mountains-terrain_4678_033-redrawn.png",
+      "sha256": "1ed1420ff2e1f4dab385e9a4bafc6954a564edbfab9090221ff33e433339268c"
+    },
+    {
+      "sprite": "05_far-blue/mountains-terrain/mountains-terrain_4678_037-redrawn.png",
+      "sha256": "acd332cf0d2afb0ca3b6437e0654a290e468cad59fd1a1a405ca921972d9a3fe"
+    },
+    {
+      "sprite": "05_far-blue/skyline/skyline_4678_001-redrawn.png",
+      "sha256": "d042ef6c9fc7998cbd533b9efd79742934798e3b98e61aa438b962c53149be4f"
+    },
+    {
+      "sprite": "05_far-blue/skyline/skyline_4678_002-redrawn.png",
+      "sha256": "41fc84b36ca5424adf8cd0a6bf621d19ec104badac8b1de913d0136f7dd83646"
+    },
+    {
+      "sprite": "05_far-blue/skyline/skyline_4678_005-redrawn.png",
+      "sha256": "b19f5c6e2f17bd6b9acf9cf8c49fd03a7ab914dac5c85c863153dcbe778b2514"
+    },
+    {
+      "sprite": "05_far-blue/skyline/skyline_4678_007-redrawn.png",
+      "sha256": "61e2862264c71b0decd9bc4b1dffbfe603f9dcc356babf2af383306cec007698"
+    },
+    {
+      "sprite": "05_far-blue/skyline/skyline_4678_010-redrawn.png",
+      "sha256": "0b9ff02b0dbc5d9292a5252d08367b2e9b4732bbd1e771710192d4d66d3f3e61"
+    },
+    {
+      "sprite": "05_far-blue/skyline/skyline_4678_026-redrawn.png",
+      "sha256": "1e56bff1e18257aa25a386847ab034caf57f95e17d7d72841dd1c8b261250589"
+    },
+    {
+      "sprite": "05_far-blue/waterfalls/waterfalls_4678_024-redrawn.png",
+      "sha256": "7d56ba72634f91d272dcc64e35839715cea75554b1b7c1b8754bf6926f39d72a"
+    },
+    {
+      "sprite": "06_background/eclipse-sky-v1.png",
+      "sha256": "4dc0f06205cbc26283da43b84e27bcba5586b850c80534b38b679bfb06dea2d3"
+    }
+  ]
+}

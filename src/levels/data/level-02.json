@@ -1,0 +1,106 @@
+{
+  "id": "level-02",
+  "name": "Город затмения",
+  "theme": "dusk",
+  "width": 4520,
+  "height": 540,
+  "spawn": {
+    "x": 120,
+    "y": 284
+  },
+  "portal": {
+    "x": 4280,
+    "y": 333,
+    "width": 112,
+    "height": 146
+  },
+  "platforms": [],
+  "hazards": [
+    {
+      "type": "spike",
+      "x": 1499,
+      "y": 476,
+      "width": 42,
+      "height": 22
+    },
+    {
+      "type": "saw",
+      "x": 2056,
+      "y": 134,
+      "width": 46,
+      "height": 46
+    },
+    {
+      "type": "mine",
+      "x": 2209,
+      "y": 402,
+      "width": 34,
+      "height": 34
+    },
+    {
+      "type": "saw",
+      "x": 2559,
+      "y": 328,
+      "width": 46,
+      "height": 46
+    },
+    {
+      "type": "mine",
+      "x": 3018,
+      "y": 481,
+      "width": 30,
+      "height": 30
+    },
+    {
+      "type": "saw",
+      "x": 3453,
+      "y": 172,
+      "width": 44,
+      "height": 44
+    },
+    {
+      "type": "spike",
+      "x": 3767,
+      "y": 439,
+      "width": 68,
+      "height": 24
+    }
+  ],
+  "powerups": [
+    {
+      "type": "duplicate",
+      "x": 1530,
+      "y": 304
+    },
+    {
+      "type": "size-down",
+      "x": 1942,
+      "y": 302
+    },
+    {
+      "type": "speed-down",
+      "x": 2700,
+      "y": 306
+    }
+  ],
+  "eggs": [
+    {
+      "id": "egg-1",
+      "label": "На поросшей террасе",
+      "x": 675,
+      "y": 370
+    },
+    {
+      "id": "egg-2",
+      "label": "На крыше насосной",
+      "x": 1790,
+      "y": 130
+    },
+    {
+      "id": "egg-3",
+      "label": "Под обломками виадука",
+      "x": 3205,
+      "y": 434
+    }
+  ]
+}

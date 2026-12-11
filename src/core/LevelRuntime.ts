@@ -7,6 +7,7 @@ import { EGG_LABEL } from '../gameplay/objectives';
 import { PORTAL_LABEL } from '../gameplay/portals';
 import { POWERUP_COLORS, POWERUP_LABEL_PREFIX } from '../gameplay/powerups';
 import type { Level, PowerUpType } from '../levels/schema';
+import { eclipseTerrain, terrainVertices } from '../levels/eclipseCollision';
 import { pairHasLabel, type CollisionPair, type LabeledBody, type MatterBody } from './Collision';
 
 interface SensorObject {
@@ -39,6 +40,7 @@ export class LevelRuntime {
     private readonly scene: Phaser.Scene,
     readonly level: Level,
     private readonly palette: Palette,
+    private readonly renderStockTerrain = true,
   ) {
     this.scene.matter.world.setBounds(0, 0, level.width, level.height);
     this.drawPlatforms();
@@ -82,7 +84,8 @@ export class LevelRuntime {
   }
 
   destroy(): void {
-    this.bodies.forEach((body) => this.scene.matter.world.remove(body));
+    const world = this.scene.matter.world;
+    if (world) this.bodies.forEach((body) => world.remove(body));
     this.bodies.length = 0;
     this.powerups.length = 0;
     this.eggs.length = 0;
@@ -107,6 +110,11 @@ export class LevelRuntime {
   }
 
   private drawPlatforms(): void {
+    const mesh = eclipseTerrain(this.level.id);
+    if (mesh) {
+      this.drawContourTerrain(mesh);
+      return;
+    }
     for (const platform of this.level.platforms) {
       this.addBody(
         this.scene.matter.add.rectangle(platform.x, platform.y, platform.width, platform.height, {
@@ -118,6 +126,7 @@ export class LevelRuntime {
         }),
       );
 
+      if (!this.renderStockTerrain) continue;
       const g = this.track(this.scene.add.graphics().setDepth(-5));
       g.fillStyle(this.palette.ground, 1);
       g.fillRect(
@@ -128,6 +137,32 @@ export class LevelRuntime {
       );
       g.fillStyle(this.palette.accent, 0.12);
       g.fillRect(platform.x - platform.width / 2, platform.y - platform.height / 2, platform.width, 4);
+    }
+  }
+
+  private drawContourTerrain(mesh: NonNullable<ReturnType<typeof eclipseTerrain>>): void {
+    const physics = this.scene.matter;
+    const style = {
+      label: 'platform', friction: 0.6, restitution: 0,
+      collisionFilter: { ...TERRAIN_FILTER, group: 0 },
+    };
+    const graphic = this.renderStockTerrain
+      ? this.track(this.scene.add.graphics().setDepth(-5)) : undefined;
+    graphic?.fillStyle(this.palette.ground, 1);
+    // Keep compound bounds local to the camera. Each part uses world-space
+    // vertices from the artist mask; transparent intervals never get a hull.
+    for (const chunk of mesh) {
+      const parts = chunk.quads.map(q => {
+        const points = terrainVertices(q);
+        graphic?.fillPoints(points, true);
+        return physics.body.create({ ...style, vertices: points });
+      });
+      if (!parts.length) continue;
+      physics.bodies.flagCoincidentParts(parts);
+      const body = parts.length === 1 ? parts[0] : physics.body.create({ ...style, parts });
+      physics.body.setStatic(body, true);
+      physics.world.add(body);
+      this.addBody(body);
     }
   }
 
@@ -210,13 +245,19 @@ export class LevelRuntime {
 
   private createPortal(): void {
     this.addBody(
-      this.scene.matter.add.rectangle(this.level.portal.x, this.level.portal.y, 44, 60, {
+      this.scene.matter.add.rectangle(this.level.portal.x, this.level.portal.y,
+        this.level.portal.width ?? 44, this.level.portal.height ?? 60, {
         isStatic: true,
         isSensor: true,
         label: PORTAL_LABEL,
         collisionFilter: SENSOR_FILTER,
       }),
     );
-    this.track(this.scene.add.image(this.level.portal.x, this.level.portal.y, TEXTURES.portal).setDepth(4));
+    if (this.renderStockTerrain) {
+      const portal = this.track(this.scene.add.image(this.level.portal.x, this.level.portal.y, TEXTURES.portal).setDepth(4));
+      if (this.level.portal.width && this.level.portal.height) {
+        portal.setDisplaySize(this.level.portal.width, this.level.portal.height);
+      }
+    }
   }
 }

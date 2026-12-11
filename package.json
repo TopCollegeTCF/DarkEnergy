@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "offline": "npm run build && node scripts/make-offline.mjs"
   },
   "dependencies": {
     "phaser": "^3.80.0",
