@@ -1,27 +1,29 @@
-const PULL_RADIUS = 175;
-const FULL_PULL_RADIUS = 64;
+const APPROACH_DISTANCE = 175;
+const FULL_PULL_DISTANCE = 95;
 const CENTER_RADIUS = 14;
 const MAX_TOWARD_SPEED = 8.5;
 
 interface Point { x: number; y: number }
 export interface PortalPull { velocity: Point; strength: number }
 
-function strengthAtDistance(distance: number): number {
-  const approach = Math.min(1, Math.max(0, (PULL_RADIUS - distance) / (PULL_RADIUS - FULL_PULL_RADIUS)));
+export function portalCaptureStrength(position: Point, portal: Point): number {
+  // The clear exit corridor spans the full height; a fast arrival cannot fly over the portal.
+  const approach = Math.min(1, Math.max(0,
+    (position.x - portal.x + APPROACH_DISTANCE) / (APPROACH_DISTANCE - FULL_PULL_DISTANCE),
+  ));
   return approach * approach * (3 - 2 * approach);
 }
 
-export function portalCaptureStrength(position: Point, portal: Point): number {
-  return strengthAtDistance(Math.hypot(portal.x - position.x, portal.y - position.y));
-}
-
 export function portalPull(position: Point, velocity: Point, portal: Point): PortalPull | null {
+  const strength = portalCaptureStrength(position, portal);
+  if (strength === 0) return null;
   const dx = portal.x - position.x;
   const dy = portal.y - position.y;
   const distanceSquared = dx * dx + dy * dy;
-  if (distanceSquared >= PULL_RADIUS ** 2 || distanceSquared <= CENTER_RADIUS ** 2) return null;
+  if (distanceSquared <= CENTER_RADIUS ** 2) {
+    return { velocity: { x: 0, y: 0 }, strength };
+  }
   const distance = Math.sqrt(distanceSquared);
-  const strength = strengthAtDistance(distance);
   const targetSpeed = Math.min(MAX_TOWARD_SPEED, distance * 0.19);
   const blend = strength * 0.26;
   return {

@@ -5,7 +5,7 @@
   "width": 3200,
   "height": 540,
   "spawn": { "x": 120, "y": 180 },
-  "portal": { "x": 3060, "y": 390 },
+  "portal": { "x": 3060, "y": 270 },
   "platforms": [
     { "type": "platform", "x": 1600, "y": 520, "width": 3200, "height": 80 },
     { "type": "platform", "x": 900, "y": 380, "width": 200, "height": 24 },
