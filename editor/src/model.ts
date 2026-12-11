@@ -59,6 +59,16 @@ export function cloneLevel(level: Level): Level {
   return structuredClone(level);
 }
 
+/** When the route gets shorter, keep its two essential markers within it. */
+export function resizeLevel(level: Level, width: number, height: number): void {
+  level.width = width;
+  level.height = height;
+  for (const point of [level.spawn, level.portal]) {
+    if (point.x > width) point.x = Math.max(0, width - Math.min(20, width / 4));
+    if (point.y > height) point.y = Math.max(0, height - Math.min(20, height / 4));
+  }
+}
+
 export function snap(value: number, grid: number): number {
   return grid > 0 ? Math.round(value / grid) * grid : value;
 }

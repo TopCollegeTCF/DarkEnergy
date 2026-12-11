@@ -1,4 +1,5 @@
 import { LevelSchema, type Level } from '../../src/game/levels/schema';
+import { LEVEL_IDS, loadLevel } from '../../src/game/levels/loader';
 
 /** Клиент REST-плагина tools/vite/levels.ts (работает только в dev-сервере редактора). */
 
@@ -9,6 +10,7 @@ export interface ProjectLevel {
 }
 
 export async function listProjectLevels(): Promise<ProjectLevel[]> {
+  if (!import.meta.env.DEV) return LEVEL_IDS.map(id => ({ id, level: loadLevel(id) }));
   const response = await fetch('/__levels');
   if (!response.ok) throw new Error(`GET /__levels: ${response.status}`);
   const items = (await response.json()) as { id: string; data: unknown }[];
@@ -19,6 +21,7 @@ export async function listProjectLevels(): Promise<ProjectLevel[]> {
 }
 
 export async function saveProjectLevel(level: Level): Promise<void> {
+  if (!import.meta.env.DEV) throw new Error('В браузерной версии используйте экспорт JSON.');
   const response = await fetch(`/__levels/${encodeURIComponent(level.id)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },

@@ -8,7 +8,7 @@
   <body>
     <header class="toolbar">
       <strong class="brand">DarkEnergy · редактор</strong>
-      <label>Уровень <select id="level-select"></select></label>
+      <label>Уровень проекта <select id="level-select"></select></label>
       <button id="btn-new" type="button" title="Новый уровень">Новый</button>
       <button id="btn-import" type="button" title="Открыть JSON с диска">Импорт…</button>
       <button id="btn-export" type="button" title="Скачать JSON">Экспорт</button>
@@ -17,9 +17,18 @@
       <span class="spacer"></span>
       <button id="btn-undo" type="button" title="Ctrl+Z">↶</button>
       <button id="btn-redo" type="button" title="Ctrl+Shift+Z">↷</button>
+      <button id="btn-zoom-out" type="button" aria-label="Уменьшить масштаб">−</button>
+      <button id="btn-zoom-in" type="button" aria-label="Увеличить масштаб">+</button>
       <button id="btn-fit" type="button" title="Показать весь уровень">⤢</button>
       <input id="file-input" type="file" accept="application/json,.json" hidden />
     </header>
+    <div class="draftbar">
+      <label>Черновики <select id="draft-select"></select></label>
+      <button id="draft-rename" type="button">Переименовать</button>
+      <button id="draft-delete" type="button">Удалить</button>
+      <span id="draft-state" role="status" aria-live="polite"></span>
+      <a id="preview-link" target="_blank" rel="noopener" hidden>Открыть тест вручную</a>
+    </div>
     <main class="workspace">
       <aside id="palette" class="panel" aria-label="Палитра объектов"></aside>
       <div class="stage">

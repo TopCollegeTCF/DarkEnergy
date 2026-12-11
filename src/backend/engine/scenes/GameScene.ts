@@ -65,7 +65,7 @@ export class GameScene implements Scene {
   private reportedGroupSize = -1;
 
   /** Without a selected ID, retain the editor's direct play-test flow. */
-  constructor(private readonly selectedLevel?: string) {}
+  constructor(private readonly selectedLevel?: string, private readonly draft?: Level) {}
 
   create(ctx: SceneContext): void {
     this.ctx = ctx;
@@ -83,7 +83,7 @@ export class GameScene implements Scene {
     this.world = new PhysicsWorld({ gravityY: PHYSICS.gravity, pixelsPerMeter: PHYSICS.pixelsPerMeter });
     ctx.onDispose(() => this.world.destroy());
 
-    this.level = loadLevel(this.selectedLevel ?? requestedLevelId());
+    this.level = this.draft ?? loadLevel(this.selectedLevel ?? requestedLevelId());
     const classic = getPalette(this.level.theme);
     const backdrop = GARDEN_MODE ? document.querySelector<HTMLCanvasElement>('#atmosphere') : null;
     const glass = GARDEN_MODE ? document.querySelector<HTMLCanvasElement>('#glass-overlay') : null;
@@ -120,7 +120,7 @@ export class GameScene implements Scene {
     const leader = this.group.first;
     this.cameraRig.start(leader?.pose.x ?? this.level.spawn.x);
 
-    if (this.garden) ctx.onDispose(engine.input.onPress('restart', () => ctx.restart()));
+    if (this.garden || this.draft) ctx.onDispose(engine.input.onPress('restart', () => ctx.restart()));
     // Редактор сохранил этот уровень → перезапуск с новой геометрией без перезагрузки страницы.
     ctx.onDispose(onLevelHotReload((id) => {
       if (id !== this.level.id) return;

@@ -1,14 +1,15 @@
 import './editor.css';
 import { POWERUP_COLORS } from '../../src/backend/engine/gameplay/powerups';
-import { HAZARD_TYPES, LevelSchema, POWER_UP_TYPES, THEMES, type Level } from '../../src/game/levels/schema';
+import { HAZARD_TYPES, POWER_UP_TYPES, THEMES, type Level } from '../../src/game/levels/schema';
+import { editorPreviewUrl, EditorLevelSchema, parseEditorJson, safeLevelId, serializeEditorLevel, validateEditorLevel } from '../../src/game/levels/editorPreview';
 import { listProjectLevels, saveProjectLevel } from './api';
+import { loadDrafts, makeDraft, MAX_DRAFTS, readPreference, saveDrafts } from './drafts';
 import {
   addObject, cloneLevel, createEmptyLevel, duplicateObject, hitResizeHandle, hitTest, History,
-  isHazardType, isPowerUpType, moveTo, removeObject, resizeFromCorner, snap, type Ref, type Tool,
+  isHazardType, isPowerUpType, moveTo, removeObject, resizeFromCorner, resizeLevel, snap, type Ref, type Tool,
 } from './model';
 import { LevelView } from './view';
 
-const DRAFT_KEY = 'darkenergy-editor:draft';
 const GAME_URL_KEY = 'darkenergy-editor:game-url';
 const GRID_KEY = 'darkenergy-editor:grid';
 
@@ -23,13 +24,25 @@ const view = new LevelView(canvas);
 const history = new History();
 const status = $<HTMLDivElement>('#status');
 const levelSelect = $<HTMLSelectElement>('#level-select');
+const draftSelect = $<HTMLSelectElement>('#draft-select');
+const draftState = $<HTMLSpanElement>('#draft-state');
+const renameDraftButton = $<HTMLButtonElement>('#draft-rename');
+const deleteDraftButton = $<HTMLButtonElement>('#draft-delete');
+const previewLink = $<HTMLAnchorElement>('#preview-link');
 const fileInput = $<HTMLInputElement>('#file-input');
+const saveButton = $<HTMLButtonElement>('#btn-save');
+saveButton.hidden = !import.meta.env.DEV;
+const drafts = loadDrafts();
+let activeDraftKey = drafts.active;
+let dirty = false;
+let pending = false;
+let storageOk = true;
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
 let level: Level = createEmptyLevel();
 let selected: Ref | null = null;
 let tool: Tool = { kind: 'select' };
-let grid = Number(localStorage.getItem(GRID_KEY) ?? 10) || 0;
-let dirty = false;
+let grid = Number(readPreference(GRID_KEY) ?? 10) || 0;
 let frame = 0;
 
 type Drag =
@@ -47,9 +60,9 @@ function setStatus(text: string, kind: 'info' | 'ok' | 'error' = 'info'): void {
 }
 
 function validate(): boolean {
-  const parsed = LevelSchema.safeParse(level);
+  const parsed = EditorLevelSchema.safeParse(level);
   if (parsed.success) {
-    setStatus(`${level.id} · ${dirty ? 'есть несохранённые изменения' : 'сохранено'} · объектов: ${
+    setStatus(`${level.id} · объектов: ${
       level.platforms.length + level.hazards.length + level.powerups.length + level.eggs.length}`, dirty ? 'info' : 'ok');
     return true;
   }
@@ -66,13 +79,64 @@ function requestRender(): void {
   });
 }
 
+function showDraftState(text: string, warning = false): void {
+  draftState.textContent = text;
+  draftState.toggleAttribute('data-warning', warning);
+}
+
+function renderDraftList(): void {
+  draftSelect.replaceChildren(new Option('— выбрать —', ''));
+  for (const draft of drafts.items) draftSelect.append(new Option(`${draft.title} · ${draft.level.id}`, draft.key));
+  draftSelect.value = activeDraftKey ?? '';
+  renameDraftButton.disabled = deleteDraftButton.disabled = !activeDraftKey;
+}
+
+function persistDrafts(): boolean {
+  drafts.active = activeDraftKey;
+  try { storageOk = saveDrafts(drafts); }
+  catch { storageOk = false; }
+  showDraftState(storageOk ? (activeDraftKey ? 'Черновик сохранён' : '') :
+    'Браузер не смог сохранить черновики. Экспортируйте JSON, чтобы не потерять работу.', !storageOk);
+  return storageOk;
+}
+
+function flushDraft(): boolean {
+  if (saveTimer !== undefined) clearTimeout(saveTimer);
+  saveTimer = undefined;
+  if (!pending) return storageOk;
+  if (!validate()) {
+    showDraftState('Сначала исправьте данные уровня. Изменения ещё не сохранены.', true);
+    return false;
+  }
+  const existing = drafts.items.find(item => item.key === activeDraftKey);
+  if (existing) existing.level = cloneLevel(level);
+  else {
+    if (drafts.items.length >= MAX_DRAFTS) {
+      showDraftState('Лимит черновиков достигнут. Экспортируйте уровень и освободите место.', true);
+      return false;
+    }
+    const draft = makeDraft(level);
+    drafts.items.push(draft);
+    activeDraftKey = draft.key;
+  }
+  pending = false;
+  renderDraftList();
+  return persistDrafts();
+}
+
+function maySwitch(): boolean {
+  flushDraft();
+  if (!pending) return true; // Valid drafts also stay in tab memory when local storage is full.
+  return confirm('Последние изменения не удалось сохранить. Открыть другой уровень?');
+}
+
 function changed(): void {
   dirty = true;
-  try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(level));
-  } catch {
-    // Черновик — удобство; без storage редактор работает.
-  }
+  pending = true;
+  previewLink.hidden = true;
+  showDraftState('Сохранение черновика…');
+  if (saveTimer !== undefined) clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushDraft, 320);
   validate();
   renderObjectProps();
   requestRender();
@@ -86,6 +150,8 @@ function commit(mutate: () => void): void {
 }
 
 function setLevel(next: Level, options: { fit?: boolean; clean?: boolean } = {}): void {
+  pending = false;
+  previewLink.hidden = true;
   level = cloneLevel(next);
   selected = null;
   history.clear();
@@ -177,6 +243,8 @@ function renderFields(container: HTMLElement, fields: Field[]): void {
       if (input.type === 'number') input.step = 'any';
     }
     if (field.wide) input.classList.add('wide');
+    input.id = `${container.id}-field-${container.childElementCount / 2}`;
+    label.htmlFor = input.id;
     input.addEventListener('change', () => field.apply(input.value));
     container.append(label, input);
   }
@@ -186,18 +254,29 @@ const num = (value: string, fallback: number): number => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 };
+const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
 function renderLevelProps(): void {
   renderFields($<HTMLElement>('#level-props'), [
     { label: 'id', value: level.id, type: 'text', apply: (v) => commit(() => { level.id = v.trim(); }) },
     { label: 'Название', value: level.name, type: 'text', apply: (v) => commit(() => { level.name = v; }) },
     { label: 'Тема', value: level.theme, options: THEMES, apply: (v) => commit(() => { level.theme = v as Level['theme']; }) },
-    { label: 'Ширина', value: level.width, apply: (v) => commit(() => { level.width = num(v, level.width); }) },
-    { label: 'Высота', value: level.height, apply: (v) => commit(() => { level.height = num(v, level.height); }) },
+    { label: 'Ширина', value: level.width, apply: (v) => {
+      commit(() => resizeLevel(level, clamp(num(v, level.width), 1, 30_000), level.height));
+      renderLevelProps();
+    } },
+    { label: 'Высота', value: level.height, apply: (v) => {
+      commit(() => resizeLevel(level, level.width, clamp(num(v, level.height), 1, 4000)));
+      renderLevelProps();
+    } },
+    { label: 'Темп полёта', value: level.scrollSpeed ?? 1, apply: (v) => {
+      commit(() => { level.scrollSpeed = clamp(num(v, level.scrollSpeed ?? 1), 0.1, 2); });
+      renderLevelProps();
+    } },
     {
       label: 'Сетка', value: grid, apply: (v) => {
         grid = Math.max(0, num(v, grid));
-        localStorage.setItem(GRID_KEY, String(grid));
+        try { localStorage.setItem(GRID_KEY, String(grid)); } catch { /* Optional preference. */ }
         requestRender();
       },
     },
@@ -242,6 +321,7 @@ function renderObjectProps(): void {
       fields = [
         { label: 'Тип', value: p.type, options: POWER_UP_TYPES, apply: (v) => { if (isPowerUpType(v)) commit(() => { p.type = v; }); } },
         ...xy(p),
+        { label: 'Радиус', value: p.radius ?? 12, apply: (v) => commit(() => { p.radius = clamp(num(v, p.radius ?? 12), 1, 64); }) },
       ];
       break;
     }
@@ -265,7 +345,7 @@ function renderObjectProps(): void {
   renderFields(container, fields);
 }
 
-async function refreshProjectList(selectId?: string): Promise<void> {
+async function refreshProjectList(selectId?: string, pickFirst = false): Promise<void> {
   try {
     const levels = await listProjectLevels();
     levelSelect.replaceChildren(new Option('— проект —', ''));
@@ -278,13 +358,16 @@ async function refreshProjectList(selectId?: string): Promise<void> {
     levelSelect.onchange = () => {
       const item = levels.find((candidate) => candidate.id === levelSelect.value);
       if (!item?.level) return;
-      if (dirty && !confirm('Есть несохранённые изменения. Открыть другой уровень?')) {
-        levelSelect.value = level.id;
+      if (!maySwitch()) {
+        levelSelect.value = activeDraftKey ? '' : level.id;
         return;
       }
+      activeDraftKey = null;
       setLevel(item.level, { fit: true, clean: true });
+      renderDraftList();
+      persistDrafts();
     };
-    if (!selectId && !localStorage.getItem(DRAFT_KEY)) {
+    if (pickFirst && !activeDraftKey && !pending && !dirty) {
       const first = levels.find((item) => item.level);
       if (first?.level) {
         setLevel(first.level, { fit: true, clean: true });
@@ -300,10 +383,11 @@ async function refreshProjectList(selectId?: string): Promise<void> {
 
 async function saveToProject(): Promise<boolean> {
   if (!validate()) return false;
+  if (!import.meta.env.DEV) return flushDraft();
   try {
-    await saveProjectLevel(level);
+    await saveProjectLevel(validateEditorLevel(level));
+    flushDraft();
     dirty = false;
-    localStorage.removeItem(DRAFT_KEY);
     setStatus(`Сохранено в src/game/levels/data/${level.id}.json — запущенная игра перезагрузит уровень`, 'ok');
     await refreshProjectList(level.id);
     return true;
@@ -314,7 +398,14 @@ async function saveToProject(): Promise<boolean> {
 }
 
 function exportJson(): void {
-  const blob = new Blob([`${JSON.stringify(level, null, 2)}\n`], { type: 'application/json' });
+  if (!validate()) return;
+  let output: string;
+  try { output = serializeEditorLevel(level, true); }
+  catch (error) {
+    setStatus(`Экспорт: ${error instanceof Error ? error.message : String(error)}`, 'error');
+    return;
+  }
+  const blob = new Blob([output], { type: 'application/json' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = `${level.id || 'level'}.json`;
@@ -324,25 +415,38 @@ function exportJson(): void {
 
 async function importJson(file: File): Promise<void> {
   try {
-    const parsed = LevelSchema.safeParse(JSON.parse(await file.text()));
-    if (!parsed.success) {
-      setStatus(`Файл не прошёл схему: ${parsed.error.issues[0]?.message ?? ''}`, 'error');
-      return;
-    }
-    setLevel(parsed.data, { fit: true });
+    if (file.size > 192_000) throw new Error('Файл уровня больше 192 КБ.');
+    const imported = parseEditorJson(await file.text());
+    if (!maySwitch()) return;
+    activeDraftKey = null;
+    levelSelect.value = '';
+    setLevel(imported, { fit: true });
     changed();
   } catch (error) {
-    setStatus(`Не удалось прочитать JSON: ${String(error)}`, 'error');
+    setStatus(`Импорт: ${error instanceof Error ? error.message : String(error)}`, 'error');
   }
 }
 
-async function testRun(): Promise<void> {
-  if (dirty && !(await saveToProject())) return;
-  const base = localStorage.getItem(GAME_URL_KEY) ?? `${location.protocol}//${location.hostname}:5173/`;
-  const url = new URL(base);
-  url.searchParams.set('level', level.id);
-  url.searchParams.set('mode', 'classic');
-  window.open(url, 'darkenergy-game');
+function testRun(): void {
+  if (!validate()) return;
+  try {
+    const base = import.meta.env.DEV
+      ? (readPreference(GAME_URL_KEY) ?? `${location.protocol}//${location.hostname}:5173/`)
+      : new URL(location.protocol === 'file:' ? './DarkEnergy.html' : './design.html', location.href).href;
+    const url = editorPreviewUrl(base, level);
+    previewLink.href = url.href;
+    const popup = window.open('about:blank', '_blank');
+    if (popup) {
+      popup.opener = null;
+      popup.location.replace(url.href);
+      previewLink.hidden = true;
+    } else {
+      previewLink.hidden = false;
+      showDraftState('Браузер заблокировал вкладку. Откройте тест вручную.', true);
+    }
+  } catch (error) {
+    setStatus(`Тестовый прогон: ${error instanceof Error ? error.message : String(error)}`, 'error');
+  }
 }
 
 function undo(): void {
@@ -435,14 +539,17 @@ canvas.addEventListener('wheel', (event) => {
 
 window.addEventListener('keydown', (event) => {
   const target = event.target as HTMLElement | null;
-  if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
   const mod = event.ctrlKey || event.metaKey;
+  if (mod && event.code === 'KeyS') {
+    event.preventDefault();
+    if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) target.blur();
+    void saveToProject();
+    return;
+  }
+  if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
   if (event.code === 'Space') {
     spaceHeld = true;
     event.preventDefault();
-  } else if (mod && event.code === 'KeyS') {
-    event.preventDefault();
-    void saveToProject();
   } else if (mod && event.code === 'KeyZ') {
     event.preventDefault();
     if (event.shiftKey) redo();
@@ -481,14 +588,26 @@ window.addEventListener('keyup', (event) => {
 });
 
 window.addEventListener('beforeunload', (event) => {
-  if (dirty) event.preventDefault();
+  if (!flushDraft()) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
 });
+window.addEventListener('pagehide', flushDraft);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushDraft(); });
 
 // ---------- кнопки ----------
 
 $<HTMLButtonElement>('#btn-new').addEventListener('click', () => {
   const id = prompt('id нового уровня (латиница, цифры, дефис)', `level-${String(levelSelect.options.length).padStart(2, '0')}`);
   if (!id) return;
+  if (!safeLevelId.test(id.trim())) {
+    setStatus('id: нужны строчные латинские буквы, цифры или дефис; максимум 64 знака.', 'error');
+    return;
+  }
+  if (!maySwitch()) return;
+  activeDraftKey = null;
+  levelSelect.value = '';
   setLevel(createEmptyLevel(id.trim()), { fit: true });
   changed();
 });
@@ -499,13 +618,58 @@ fileInput.addEventListener('change', () => {
   fileInput.value = '';
 });
 $<HTMLButtonElement>('#btn-export').addEventListener('click', exportJson);
-$<HTMLButtonElement>('#btn-save').addEventListener('click', () => void saveToProject());
-$<HTMLButtonElement>('#btn-play').addEventListener('click', () => void testRun());
+saveButton.addEventListener('click', () => void saveToProject());
+$<HTMLButtonElement>('#btn-play').addEventListener('click', testRun);
 $<HTMLButtonElement>('#btn-undo').addEventListener('click', undo);
 $<HTMLButtonElement>('#btn-redo').addEventListener('click', redo);
 $<HTMLButtonElement>('#btn-fit').addEventListener('click', () => {
   view.fit(level);
   requestRender();
+});
+for (const [id, factor] of [['#btn-zoom-in', 1.25], ['#btn-zoom-out', 0.8]] as const) {
+  $<HTMLButtonElement>(id).addEventListener('click', () => {
+    const box = canvas.getBoundingClientRect();
+    view.zoomAt(box.x + box.width / 2, box.y + box.height / 2, factor);
+    requestRender();
+  });
+}
+
+draftSelect.addEventListener('change', () => {
+  const requested = draftSelect.value;
+  const next = drafts.items.find(item => item.key === requested);
+  if (!next || !maySwitch()) {
+    renderDraftList();
+    return;
+  }
+  activeDraftKey = requested;
+  levelSelect.value = '';
+  setLevel(next.level, { fit: true });
+  renderDraftList();
+  persistDrafts();
+});
+renameDraftButton.addEventListener('click', () => {
+  flushDraft();
+  const draft = drafts.items.find(item => item.key === activeDraftKey);
+  if (!draft) return;
+  const next = prompt('Название черновика', draft.title)?.trim();
+  if (!next) return;
+  draft.title = next.slice(0, 100);
+  renderDraftList();
+  persistDrafts();
+});
+deleteDraftButton.addEventListener('click', () => {
+  const index = drafts.items.findIndex(item => item.key === activeDraftKey);
+  const draft = drafts.items[index];
+  if (!draft || !confirm(`Удалить черновик «${draft.title}»? Файл проекта не изменится.`)) return;
+  if (saveTimer !== undefined) clearTimeout(saveTimer);
+  saveTimer = undefined;
+  drafts.items.splice(index, 1);
+  const next = drafts.items[Math.min(index, drafts.items.length - 1)];
+  activeDraftKey = next?.key ?? null;
+  levelSelect.value = '';
+  setLevel(next?.level ?? createEmptyLevel(), { fit: true, clean: !next });
+  renderDraftList();
+  persistDrafts();
 });
 
 new ResizeObserver(() => {
@@ -517,20 +681,13 @@ new ResizeObserver(() => {
 
 buildPalette();
 view.resize();
-function readDraft(): unknown {
-  try {
-    const text = localStorage.getItem(DRAFT_KEY);
-    return text ? (JSON.parse(text) as unknown) : null;
-  } catch {
-    return null;
-  }
-}
-const draft = readDraft();
-const parsedDraft = draft ? LevelSchema.safeParse(draft) : null;
-if (parsedDraft?.success) {
-  setLevel(parsedDraft.data, { fit: true });
-  setStatus(`Восстановлен черновик ${parsedDraft.data.id} — сохраните или откройте уровень из проекта`);
+const restored = drafts.items.find(item => item.key === activeDraftKey);
+if (restored) {
+  setLevel(restored.level, { fit: true });
+  showDraftState('Черновик восстановлен');
 } else {
-  setLevel(level, { fit: true });
+  activeDraftKey = null;
+  setLevel(level, { fit: true, clean: true });
 }
-void refreshProjectList(parsedDraft?.success ? parsedDraft.data.id : undefined);
+renderDraftList();
+void refreshProjectList(undefined, !restored);

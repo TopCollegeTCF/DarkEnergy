@@ -42,7 +42,7 @@ export class LevelView {
 
   zoomAt(clientX: number, clientY: number, factor: number): void {
     const before = this.toWorld(clientX, clientY);
-    this.camera.zoom = Math.min(4, Math.max(0.1, this.camera.zoom * factor));
+    this.camera.zoom = Math.min(4, Math.max(0.015, this.camera.zoom * factor));
     const after = this.toWorld(clientX, clientY);
     this.camera.x += before.x - after.x;
     this.camera.y += before.y - after.y;
@@ -68,11 +68,11 @@ export class LevelView {
 
     for (const ref of allRefs(level)) this.drawObject(level, ref, px);
 
-    // Видимая область игры (960×540) от спавна — ориентир для дизайнера.
+    // Видимая область 960×540 при центрировании игрока по горизонтали.
     ctx.strokeStyle = 'rgba(40, 90, 200, 0.35)';
     ctx.setLineDash([8 * px, 6 * px]);
     ctx.lineWidth = px;
-    ctx.strokeRect(Math.max(0, level.spawn.x - 120), 0, 960, 540);
+    ctx.strokeRect(level.spawn.x - 480, (level.height - 540) / 2, 960, 540);
     ctx.setLineDash([]);
 
     if (selected) this.drawSelection(level, selected, px);
@@ -82,11 +82,15 @@ export class LevelView {
     if (grid <= 0 || grid * this.camera.zoom < 6) return;
     const { ctx } = this;
     ctx.beginPath();
-    for (let x = 0; x <= level.width; x += grid) {
+    const startX = Math.max(0, Math.floor(this.camera.x / grid) * grid);
+    const startY = Math.max(0, Math.floor(this.camera.y / grid) * grid);
+    const farX = Math.min(level.width, this.camera.x + this.width / this.camera.zoom);
+    const farY = Math.min(level.height, this.camera.y + this.height / this.camera.zoom);
+    for (let x = startX; x <= farX; x += grid) {
       ctx.moveTo(x, 0);
       ctx.lineTo(x, level.height);
     }
-    for (let y = 0; y <= level.height; y += grid) {
+    for (let y = startY; y <= farY; y += grid) {
       ctx.moveTo(0, y);
       ctx.lineTo(level.width, y);
     }
