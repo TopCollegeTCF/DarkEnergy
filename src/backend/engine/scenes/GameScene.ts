@@ -24,7 +24,7 @@ import { CloneGroup } from '../entities/CloneGroup';
 import { CLONY_LABEL, type Clony } from '../entities/Clony';
 import { PHYSICS } from '../../../app/config';
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../../../app/constants';
-import { isHazardLabel } from '../gameplay/hazards';
+import { isLethalHazard } from '../gameplay/hazards';
 import { reachedPortal } from '../gameplay/portals/pull';
 import { POWERUP_COLORS, POWERUP_LABEL_PREFIX } from '../gameplay/powerups';
 import { loadLevel, onLevelHotReload, requestedLevelId } from '../../../game/levels/loader';
@@ -258,7 +258,7 @@ export class GameScene implements Scene {
       const member = self.data as Clony;
       if (!this.group.all.includes(member)) continue;
 
-      if (isHazardLabel(other.label)) {
+      if (isLethalHazard(other.label, this.group.state)) {
         this.kill(member);
       } else if (other.label === 'platform') {
         const normal = this.world.contactNormal(self, other);
