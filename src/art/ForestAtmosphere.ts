@@ -1,4 +1,5 @@
 import manifest from './forest/layers.json';
+import { drawTurbineAtmosphere } from './TurbineAtmosphere';
 
 interface Plane {
   id: string;
@@ -33,7 +34,7 @@ export function depthOffset(depth: number, travel: number): number {
   return -(Math.max(0, Math.min(1, travel)) * 2 - 1) * depth * 1.27;
 }
 
-export interface CameraMotion { travel: number; height: number; frozen: boolean }
+export interface CameraMotion { travel: number; height: number; frozen: boolean; style?: 'turbines' }
 
 export class ForestAtmosphere {
   private readonly images = new Map<string, HTMLImageElement>();
@@ -59,7 +60,15 @@ export class ForestAtmosphere {
     void this.load();
   }
 
-  update(motion: CameraMotion): void { this.target = motion; }
+  update(motion: CameraMotion): void {
+    if (motion.style !== this.target.style) {
+      this.pan = motion.travel;
+      this.lift = motion.height;
+      this.time = 0;
+      this.canvas.dataset.style = motion.style ?? 'gardens';
+    }
+    this.target = motion;
+  }
 
   private readonly resize = (): void => {
     this.dpr = Math.min(1.4, window.devicePixelRatio || 1);
@@ -82,6 +91,7 @@ export class ForestAtmosphere {
     }));
     if (this.disposed) return;
     this.canvas.dataset.layers = String(this.images.size);
+    this.canvas.dataset.style = this.target.style ?? 'gardens';
     this.paint(0);
     this.canvas.dataset.ready = 'true';
     this.token = requestAnimationFrame(this.tick);
@@ -109,6 +119,10 @@ export class ForestAtmosphere {
     ctx.fillStyle = '#0c0920';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, originX * dpr, originY * dpr);
+    if (this.target.style === 'turbines') {
+      drawTurbineAtmosphere(ctx, CW, CH, this.images, this.pan, this.lift, t);
+      return;
+    }
     const a = t * Math.PI * 2 / 9;
     for (const plane of planes) {
       const img = this.images.get(plane.id);

@@ -18,10 +18,10 @@ import { VIEW_WIDTH } from '../game/constants';
 import { isHazardLabel } from '../gameplay/hazards';
 import { PORTAL_LABEL } from '../gameplay/portals';
 import { POWERUP_LABEL_PREFIX } from '../gameplay/powerups';
-import { loadLevel } from '../levels/loader';
+import { FIRST_LEVEL_ID, loadLevel, nextLevelId } from '../levels/loader';
 import type { Level } from '../levels/schema';
 
-const LEVEL_ID = 'level-01';
+interface GameEntry { levelId?: string }
 
 export class GameScene extends Phaser.Scene {
   private level!: Level;
@@ -41,7 +41,7 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
-  create(): void {
+  create(data: GameEntry = {}): void {
     this.phase = new PhaseMachine<GamePhase>('playing', (next, previous) => {
       getBus(this).emit('phase:changed', { phase: next, previous });
     });
@@ -49,14 +49,20 @@ export class GameScene extends Phaser.Scene {
     this.perf.reset();
     this.physicsSteps = 0;
 
-    this.level = loadLevel(LEVEL_ID);
+    this.level = loadLevel(data.levelId ?? FIRST_LEVEL_ID);
+    document.documentElement.dataset.level = this.level.id;
+    document.documentElement.dataset.completion = 'playing';
     const classic = getPalette(this.level.theme);
     const backdrop = GARDEN_MODE ? document.querySelector<HTMLCanvasElement>('#atmosphere') : null;
     const glass = GARDEN_MODE ? document.querySelector<HTMLCanvasElement>('#glass-overlay') : null;
     const canvas = backdrop && glass ? backdrop : null;
-    const palette = canvas ? { ...classic, ground: 0x141123, accent: 0xcdaedb } : classic;
+    const palette = canvas
+      ? this.level.id === 'level-02'
+        ? { ...classic, ground: 0x1b1715, accent: 0xf1bc83 }
+        : { ...classic, ground: 0x141123, accent: 0xcdaedb }
+      : classic;
     this.cameras.main.setBackgroundColor(canvas ? 'rgba(0,0,0,0)' : palette.sky);
-    this.setEnding(false);
+    this.setEnding();
 
     this.levelRuntime = new LevelRuntime(this, this.level, palette);
     this.cameraRig = new CameraRig(this, this.level.width, this.level.height);
@@ -76,7 +82,8 @@ export class GameScene extends Phaser.Scene {
     this.cameraRig.followCentroid(this.group.centroidX, this.group.centroidY);
 
     this.matter.world.on('collisionstart', this.handleCollision, this);
-    if (this.garden) this.input.keyboard?.on('keydown-R', this.restartGarden, this);
+    this.input.keyboard?.on('keydown-R', this.restartByKey, this);
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, this.restartAfterFinalTap, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.detach, this);
     this.emitHud();
     this.time.delayedCall(0, () => this.emitHud());
@@ -106,7 +113,7 @@ export class GameScene extends Phaser.Scene {
       }
       if (this.group.size === 0 && this.phase.set('dying')) {
         this.flap.setEnabled(false);
-        this.time.delayedCall(400, () => this.scene.restart());
+        this.time.delayedCall(400, () => this.restartLevel());
       }
     }
 
@@ -199,29 +206,32 @@ export class GameScene extends Phaser.Scene {
       deaths: this.group.deaths,
     });
 
+    const next = nextLevelId(this.level.id);
+    document.documentElement.dataset.completion = next ? 'transition' : 'complete';
+    const message = next ? 'Сигнал принят' : 'Маршрут пройден';
     if (this.garden) {
-      this.setEnding(true);
-      this.time.delayedCall(1400, () => this.scene.restart());
-      return;
+      this.setEnding(message);
+    } else {
+      this.add
+        .text(this.cameras.main.width / 2, this.cameras.main.height / 2, message, {
+          fontFamily: 'Arial, sans-serif',
+          fontSize: '32px',
+          color: '#ffffff',
+          stroke: '#191417',
+          strokeThickness: 4,
+        })
+        .setOrigin(0.5)
+        .setScrollFactor(0)
+        .setDepth(100);
     }
-    const view = this.cameras.main.worldView;
-    this.add
-      .text(view.centerX, view.centerY, 'УРОВЕНЬ ПРОЙДЕН', {
-        fontFamily: 'Arial, sans-serif',
-        fontSize: '32px',
-        color: '#0b100f',
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(100);
-    this.time.delayedCall(1400, () => this.scene.restart());
+    if (next) this.time.delayedCall(850, () => this.restartLevel(next));
   }
 
-  private setEnding(visible: boolean): void {
+  private setEnding(message = ''): void {
     const ending = document.querySelector<HTMLElement>('#ending');
     if (!ending) return;
-    ending.dataset.visible = String(visible);
-    ending.textContent = visible ? 'Сигнал принят' : '';
+    ending.dataset.visible = String(Boolean(message));
+    ending.textContent = message;
   }
 
   private activeStates(): string[] {
@@ -248,12 +258,21 @@ export class GameScene extends Phaser.Scene {
     getBus(this).emit('group:changed', { size: this.group.size });
   }
 
-  private restartGarden(event: KeyboardEvent): void {
-    if (!event.repeat) this.scene.restart();
+  private restartLevel(levelId = this.level.id): void {
+    this.scene.restart({ levelId });
+  }
+
+  private restartByKey(event: KeyboardEvent): void {
+    if (!event.repeat && document.documentElement.dataset.completion !== 'transition') this.restartLevel();
+  }
+
+  private restartAfterFinalTap(): void {
+    if (this.phase.is('complete') && !nextLevelId(this.level.id)) this.restartLevel();
   }
 
   private detach(): void {
-    this.input.keyboard?.off('keydown-R', this.restartGarden, this);
+    this.input.keyboard?.off('keydown-R', this.restartByKey, this);
+    this.input.off(Phaser.Input.Events.POINTER_DOWN, this.restartAfterFinalTap, this);
     this.matter.world?.off('collisionstart', this.handleCollision, this);
     this.garden?.destroy();
     this.garden = undefined;

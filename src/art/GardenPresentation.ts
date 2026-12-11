@@ -6,7 +6,7 @@ import {
 import type { Level } from '../levels/schema';
 import type { CameraMotion } from './ForestAtmosphere';
 import { GlassSurface } from './GlassDuo';
-import { drawGardenDecks, makeGardenPortalGlow } from './GardenStructures';
+import { drawGardenDecks, makeGardenPortalGlow, drawTurbineHazardMarkers } from './GardenStructures';
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
@@ -33,8 +33,10 @@ export class GardenPresentation {
     if (!ctx) throw new Error('Glass overlay needs Canvas 2D.');
     this.ctx = ctx;
     this.satellite = new GlassSurface(scene.textures, 'satellite');
-    drawGardenDecks(scene, level.platforms);
-    makeGardenPortalGlow(scene, level.portal);
+    const copper = level.id === 'level-02';
+    drawGardenDecks(scene, level.platforms, copper);
+    makeGardenPortalGlow(scene, level.portal, copper);
+    if (copper) drawTurbineHazardMarkers(scene, level.hazards);
     scene.game.events.on(Phaser.Core.Events.POST_RENDER, this.paint, this);
   }
 
@@ -48,6 +50,7 @@ export class GardenPresentation {
       travel: clamp01(camera.worldView.x / Math.max(1, this.level.width - camera.worldView.width)),
       height: leader ? clamp01(leader.y / this.level.height) : 0.5,
       frozen: !playing,
+      style: this.level.id === 'level-02' ? 'turbines' : undefined,
     };
     this.scene.game.events.emit('atmosphere:frame', motion);
 

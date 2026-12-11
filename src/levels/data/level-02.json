@@ -1,0 +1,41 @@
+{
+  "id": "level-02",
+  "name": "Турбинный каньон",
+  "theme": "dusk",
+  "width": 3920,
+  "height": 540,
+  "spawn": { "x": 122, "y": 206 },
+  "portal": { "x": 3755, "y": 374 },
+  "platforms": [
+    { "type": "platform", "x": 1960, "y": 518, "width": 3920, "height": 44 },
+    { "type": "platform", "x": 720, "y": 116, "width": 294, "height": 232 },
+    { "type": "platform", "x": 751, "y": 430, "width": 350, "height": 116 },
+    { "type": "platform", "x": 1500, "y": 405, "width": 252, "height": 190 },
+    { "type": "platform", "x": 1644, "y": 379, "width": 108, "height": 242 },
+    { "type": "platform", "x": 2203, "y": 146, "width": 292, "height": 292 },
+    { "type": "platform", "x": 2275, "y": 468, "width": 298, "height": 68 },
+    { "type": "platform", "x": 2980, "y": 408, "width": 284, "height": 178 },
+    { "type": "platform", "x": 3069, "y": 428, "width": 158, "height": 135 },
+    { "type": "platform", "x": 3575, "y": 448, "width": 178, "height": 24 }
+  ],
+  "hazards": [
+    { "type": "spike", "x": 980, "y": 482, "width": 100, "height": 29 },
+    { "type": "saw", "x": 1334, "y": 355, "width": 48, "height": 48 },
+    { "type": "saw", "x": 1667, "y": 116, "width": 48, "height": 48 },
+    { "type": "mine", "x": 1885, "y": 448, "width": 32, "height": 32 },
+    { "type": "spike", "x": 2545, "y": 484, "width": 76, "height": 24 },
+    { "type": "saw", "x": 2580, "y": 435, "width": 52, "height": 52 },
+    { "type": "saw", "x": 2990, "y": 104, "width": 46, "height": 46 },
+    { "type": "mine", "x": 3320, "y": 449, "width": 32, "height": 32 }
+  ],
+  "powerups": [
+    { "type": "duplicate", "x": 978, "y": 316 },
+    { "type": "size-down", "x": 1830, "y": 180 },
+    { "type": "speed-down", "x": 2472, "y": 348 }
+  ],
+  "eggs": [
+    { "id": "egg-1", "label": "Под первым шлюзом", "x": 765, "y": 315 },
+    { "id": "egg-2", "label": "Над горячим трубопроводом", "x": 1540, "y": 179 },
+    { "id": "egg-3", "label": "В конце каньона", "x": 3450, "y": 268 }
+  ]
+}
