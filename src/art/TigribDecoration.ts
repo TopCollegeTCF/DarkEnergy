@@ -32,7 +32,12 @@ export function drawTigribDecoration(ctx: SceneContext, level: Level): void {
     // Atlas textures are compact; keep sizes in the authoring scale, not pixels of WebP.
     const magnification = data.scale * 3.2;
     sprite.scale.set(data.flipX ? -magnification : magnification, magnification);
-    sprite.alpha = data.alpha;
+    // These are foreground assets even when sorted behind gameplay for readability.
+    if (data.asset.startsWith('fg-')) {
+      sprite.tint = 0x000000;
+    } else {
+      sprite.alpha = data.alpha;
+    }
     sprite.zIndex = data.depth > 10 ? data.depth : -7 + data.depth / 20;
   }
 }

@@ -1,3 +1,4 @@
+import { blackSilhouette } from './blackSilhouette';
 import skyUrl from './eclipse-route/sky.webp?inline';
 import farUrl from './eclipse-route/far.webp?inline';
 import middleUrl from './eclipse-route/middle.webp?inline';
@@ -9,7 +10,7 @@ const theme = [
   { url: farUrl, width: 2200, depth: 0.18 },
   { url: middleUrl, width: 2900, depth: 0.37 },
   { url: nearUrl, width: 3900, depth: 0.64 },
-  { url: foliageUrl, width: 5000, depth: 0.92 },
+  { url: foliageUrl, width: 5000, depth: 0.92, silhouette: true },
 ];
 
 async function load(url: string): Promise<HTMLImageElement> {
@@ -22,13 +23,13 @@ async function load(url: string): Promise<HTMLImageElement> {
 /** Five layers made exclusively from the Eclipse City v3 pack including its original sky. */
 export class EclipseRouteBackdrop {
   private sky?: HTMLImageElement;
-  private strips: HTMLImageElement[] = [];
+  private strips: (HTMLImageElement | HTMLCanvasElement)[] = [];
 
   async load(): Promise<void> {
     try {
       const [sky, ...strips] = await Promise.all([load(skyUrl), ...theme.map(p => load(p.url))]);
+      this.strips = strips.map((image, i) => theme[i]?.silhouette ? blackSilhouette(image) : image);
       this.sky = sky;
-      this.strips = strips;
     } catch {
       // Keep the existing gardens backdrop if an image could not be decoded.
     }

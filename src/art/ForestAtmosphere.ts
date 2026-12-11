@@ -1,3 +1,4 @@
+import { blackSilhouette } from './blackSilhouette';
 import { EclipseRouteBackdrop } from './EclipseRouteBackdrop';
 import manifest from './forest/layers.json';
 
@@ -19,6 +20,7 @@ const png = import.meta.glob<string>('./forest/*.png', {
   import: 'default',
   query: '?inline',
 });
+const FOREGROUND_DEPTH = 51;
 const HERO_LAYERS = new Set(['field', 'robot', 'pearl']);
 const planes: Plane[] = manifest.layers.filter((layer) => !HERO_LAYERS.has(layer.id));
 const CW = manifest.width;
@@ -40,6 +42,7 @@ export interface CameraMotion {
 
 export class ForestAtmosphere {
   private readonly images = new Map<string, HTMLImageElement>();
+  private readonly silhouettes = new Map<string, HTMLCanvasElement>();
   private readonly motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly ctx: CanvasRenderingContext2D;
   private readonly routeBackdrop = new EclipseRouteBackdrop();
@@ -85,7 +88,11 @@ export class ForestAtmosphere {
       img.src = forestImage(layer.id);
       try {
         await img.decode();
-        if (!this.disposed) this.images.set(layer.id, img);
+        if (this.disposed) return;
+        this.images.set(layer.id, img);
+        if (layer.depth >= FOREGROUND_DEPTH && layer.id !== 'nearLight') {
+          this.silhouettes.set(layer.id, blackSilhouette(img));
+        }
       } catch {
         // A missing plane must not prevent the rest of the scene from rendering.
       }
@@ -127,8 +134,13 @@ export class ForestAtmosphere {
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, originX * dpr, originY * dpr);
     const a = t * Math.PI * 2 / 9;
+    const playingLevel = Boolean(this.target.levelId);
     for (const plane of planes) {
-      const img = this.images.get(plane.id);
+      // The former foreground glints would paint color over the silhouette.
+      if (playingLevel && plane.id === 'nearLight') continue;
+      const img = playingLevel && plane.depth >= FOREGROUND_DEPTH
+        ? this.silhouettes.get(plane.id)
+        : this.images.get(plane.id);
       if (!img) continue;
       const { id, depth, pivot } = plane;
       let x = plane.x + depthOffset(depth, this.pan);
