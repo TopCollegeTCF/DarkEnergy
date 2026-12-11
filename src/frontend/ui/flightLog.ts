@@ -1,14 +1,14 @@
 import type { RunSummary } from '../../core/Events';
 
 export interface FlightRecord {
-  bestTimeMs: number;
+  bestTimeMs?: number;
   bestEggs: number;
 }
 
 export function recordFlight(records: ReadonlyMap<string, FlightRecord>, run: RunSummary) {
   const prior = records.get(run.levelId);
   if (!run.won) return { record: prior, newTime: false, newEggs: false };
-  const newTime = !prior || run.elapsedMs < prior.bestTimeMs;
+  const newTime = prior?.bestTimeMs === undefined || run.elapsedMs < prior.bestTimeMs;
   const newEggs = !prior || run.eggs > prior.bestEggs;
   return {
     record: {

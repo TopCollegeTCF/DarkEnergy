@@ -1,4 +1,7 @@
 import type { GameEventBus, RunSummary } from '../../core/Events';
+import { loadProgress, saveProgress } from '../../meta/progress';
+import { loadSettings, saveSettings } from '../../backend/storage/settings';
+import { getStorageStatus } from '../../backend/storage/storage';
 import { LEVEL_IDS, loadLevel } from '../../levels/loader';
 import { canFly, nextRoute, formatFlightTime } from './navigation';
 import { firstFlightCue, type FirstFlightCue } from './firstFlight';
@@ -21,12 +24,28 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
   const app = document.querySelector<HTMLElement>('#shell')!;
   const stage = document.querySelector<HTMLElement>('#game')!;
   stage.tabIndex = -1;
+  const unlocked = new Set<string>();
   const completed = new Set<string>();
   const records = new Map<string, FlightRecord>();
+  function readProgress() {
+    const progress = loadProgress();
+    progress.unlocked.forEach(id => unlocked.add(id));
+    (progress.completed ?? Object.keys(progress.eggs)).forEach(id => completed.add(id));
+    for (const id of new Set([...Object.keys(progress.eggs), ...Object.keys(progress.bestTimes ?? {})])) {
+      const current = records.get(id);
+      const storedTime = progress.bestTimes?.[id];
+      const bestTimeMs = current?.bestTimeMs === undefined ? storedTime :
+        storedTime === undefined ? current.bestTimeMs : Math.min(current.bestTimeMs, storedTime);
+      records.set(id, { bestEggs: Math.max(current?.bestEggs ?? 0, progress.eggs[id] ?? 0), bestTimeMs });
+    }
+  }
+  readProgress();
+  const availableToFly = (id: string) => canFly(LEVEL_IDS, completed, id, unlocked);
   let resultMarks = { newTime: false, newEggs: false };
   let route: Route = { screen: 'menu' };
-  let language: Language = 'ru';
-  let tips = true;
+  const saved = loadSettings();
+  let language: Language = saved.language;
+  let tips = saved.tips;
   let shownCue: FirstFlightCue | undefined;
   let passedIntro = false;
   let last: RunSummary | undefined;
@@ -66,7 +85,7 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
   const levelName = (id: string) => id === 'level-01' ? strings[language].level : loadLevel(id).name;
 
   function goTo(next: Route) {
-    if (next.screen === 'game' && !canFly(LEVEL_IDS, completed, next.id)) return;
+    if (next.screen === 'game' && !availableToFly(next.id)) return;
     if (route.screen === 'game') {
       stop();
     }
@@ -97,7 +116,7 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     const top = el('header', 'DARK ENERGY', 'de-brand');
     const panel = el('section', '', 'de-panel');
     if (s === 'menu') {
-      const first = LEVEL_IDS.find(id => !completed.has(id) && canFly(LEVEL_IDS, completed, id)) ?? LEVEL_IDS[0];
+      const first = LEVEL_IDS.find(id => !completed.has(id) && availableToFly(id)) ?? LEVEL_IDS[0];
       panel.append(el('h1', t.title, 'de-title'));
       const actions = el('div', '', 'de-menu-stack');
       const start = crest(t.play, playArt, () => {
@@ -112,15 +131,18 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
       panel.append(actions);
     } else if (s === 'levels') {
       panel.append(el('h1', t.levelList));
-      const progress = el('p', `${t.routesComplete}: ${completed.size} / ${LEVEL_IDS.length}`, 'de-route-count');
+      const progress = el('p', `${t.routesComplete}: ${LEVEL_IDS.filter(id => completed.has(id)).length} / ${LEVEL_IDS.length}`, 'de-route-count');
       const list = el('div', '', 'de-levels');
       LEVEL_IDS.forEach((id, i) => {
         const level = loadLevel(id);
         const record = records.get(id);
-        const available = canFly(LEVEL_IDS, completed, id);
+        const available = availableToFly(id);
         const row = button(String(i + 1).padStart(2, '0') + '  /  ' + levelName(id), () => goTo({ screen: 'game', id }), 'route');
         row.append(el('small', available ? (completed.has(id) ? '✓ ' + t.won : t.ready) : t.locked));
-        if (record) row.append(el('small', `${t.bestTime}: ${formatFlightTime(record.bestTimeMs)}  ·  ${t.eggs}: ${record.bestEggs}`));
+        if (record) {
+          const time = record.bestTimeMs === undefined ? '' : `${t.bestTime}: ${formatFlightTime(record.bestTimeMs)}  ·  `;
+          row.append(el('small', `${time}${t.eggs}: ${record.bestEggs}`));
+        }
         row.dataset.level = level.id;
         row.disabled = !available;
         list.append(row);
@@ -132,12 +154,14 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
       for (const [label, value, change] of [[t.language, language.toUpperCase(), () => { language = language === 'ru' ? 'en' : 'ru'; }],
         [t.tips, tips ? t.yes : t.no, () => { tips = !tips; }]] as const) {
         const row = el('div', '', 'de-setting');
-        const b = button(value, () => { change(); render(); app.querySelectorAll<HTMLButtonElement>('.de-setting button')[label === t.language ? 0 : 1]?.focus(); });
+        const b = button(value, () => { change(); saveSettings({ language, tips }); render(); app.querySelectorAll<HTMLButtonElement>('.de-setting button')[label === t.language ? 0 : 1]?.focus(); });
         b.setAttribute('aria-label', label + ': ' + value);
         row.append(el('span', label), b);
         controls.append(row);
       }
-      panel.append(controls, button(t.back, () => goTo({ screen: 'menu' })));
+      panel.append(controls);
+      if (getStorageStatus() === 'memory') panel.append(el('p', t.temporaryStorage, 'de-route-count'));
+      panel.append(button(t.back, () => goTo({ screen: 'menu' })));
     } else if (last) {
       const result = last;
       const next = result.won ? nextRoute(LEVEL_IDS, result.levelId) : undefined;
@@ -167,11 +191,22 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
   function finish(data: RunSummary) {
     if (route.screen !== 'game' || route.id !== data.levelId) return;
     last = data;
+    if (data.won) readProgress(); // Don't overwrite a better run saved by another tab.
     const updated = recordFlight(records, data);
     resultMarks = updated;
     if (data.won && updated.record) {
       records.set(data.levelId, updated.record);
       completed.add(data.levelId);
+      unlocked.add(data.levelId);
+      const next = nextRoute(LEVEL_IDS, data.levelId);
+      if (next !== undefined) unlocked.add(next);
+      saveProgress({
+        unlocked: [...unlocked],
+        completed: [...completed],
+        eggs: Object.fromEntries([...records].map(([id, record]) => [id, record.bestEggs])),
+        bestTimes: Object.fromEntries([...records].flatMap(([id, record]) =>
+          record.bestTimeMs === undefined ? [] : [[id, record.bestTimeMs]])),
+      });
     }
     queueMicrotask(() => { if (route.screen === 'game' && last === data) goTo({ screen: 'result' }); });
   }
