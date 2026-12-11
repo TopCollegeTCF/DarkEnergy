@@ -1,0 +1,853 @@
+From d62ef3f10b83c89bf933b84da3a35f228c33743c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 11 Dec 2026 07:01:21 +0000
+Subject: [PATCH] =?UTF-8?q?=D0=A0=D0=B0=D0=B7=D0=B4=D0=B5=D0=BB=D0=B8?=
+ =?UTF-8?q?=D1=82=D1=8C=20src/=20=D0=BF=D0=BE=20=D0=BE=D0=B1=D0=BB=D0=B0?=
+ =?UTF-8?q?=D1=81=D1=82=D1=8F=D0=BC:=20backend,=20frontend,=20game?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Папки соответствуют кодам задач на доске проекта:
+- src/backend/engine  (BE, #4)  — core, entities, state, gameplay, GameScene
+- src/backend/storage (BS, #6)  — прогресс и настройки
+- src/frontend/ui     (FV, #7)  — BootScene, HUDScene, экраны (UX/UI)
+- src/game/levels     (GL, #18) — схема, загрузчик, JSON-уровни
+- src/game/audio      (GS, #19) — SoundManager
+- src/game/animations (GA, #23) — палитры и текстуры
+- src/app             — конфиг Phaser и общие константы (бывший src/game)
+
+Тесты перенесены в tests/backend/engine и tests/game/levels.
+Относительные импорты пересчитаны, код не менялся.
+В каждой области README со списком задач и ответственными;
+в README.md и BADLAND_PLAN.md обновлена структура.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01CVSKJiG6cfGv6F8mgn8rPq
+---
+ BADLAND_PLAN.md                               | 21 +++++-----
+ README.md                                     | 40 +++++++++++++------
+ public/assets/README.md                       |  4 +-
+ src/app/README.md                             |  5 +++
+ src/{game => app}/config.ts                   |  6 +--
+ src/{game => app}/constants.ts                |  0
+ src/backend/README.md                         |  8 ++++
+ src/backend/engine/README.md                  | 13 ++++++
+ src/{ => backend/engine}/core/CameraRig.ts    |  2 +-
+ src/{ => backend/engine}/core/Collision.ts    |  0
+ src/{ => backend/engine}/core/DebugOverlay.ts |  0
+ src/{ => backend/engine}/core/Events.ts       |  2 +-
+ .../engine}/core/FlapController.ts            |  0
+ src/{ => backend/engine}/core/LevelRuntime.ts |  6 +--
+ .../engine}/core/PerformanceMonitor.ts        |  0
+ src/{ => backend/engine}/core/PhaseMachine.ts |  0
+ src/{ => backend/engine}/core/PhysicsClock.ts |  0
+ src/{ => backend/engine}/core/README.md       |  4 +-
+ src/{ => backend/engine}/core/Replay.ts       |  0
+ src/{ => backend/engine}/core/ReplayPlayer.ts |  0
+ src/{ => backend/engine}/core/Rng.ts          |  0
+ .../engine}/entities/CloneGroup.ts            |  2 +-
+ src/{ => backend/engine}/entities/Clony.ts    |  2 +-
+ .../engine}/gameplay/hazards/README.md        |  4 +-
+ .../engine}/gameplay/hazards/index.ts         |  0
+ .../engine}/gameplay/objectives/README.md     |  4 +-
+ .../engine}/gameplay/objectives/index.ts      |  0
+ .../engine}/gameplay/portals/README.md        |  2 +-
+ .../engine}/gameplay/portals/index.ts         |  0
+ .../engine/gameplay/powerups/README.md        |  5 +++
+ .../engine}/gameplay/powerups/index.ts        |  2 +-
+ src/{ => backend/engine}/scenes/GameScene.ts  |  8 ++--
+ src/{ => backend/engine}/state/CloneState.ts  |  2 +-
+ src/backend/storage/README.md                 | 12 ++++++
+ src/{meta => backend/storage}/progress.ts     |  0
+ src/editor/README.md                          |  8 ++--
+ src/frontend/README.md                        |  7 ++++
+ src/frontend/ui/README.md                     | 15 +++++++
+ src/{ => frontend/ui}/scenes/BootScene.ts     |  6 +--
+ src/{ => frontend/ui}/scenes/HUDScene.ts      |  4 +-
+ src/game/README.md                            |  9 +++++
+ src/game/animations/README.md                 | 14 +++++++
+ src/{art => game/animations}/palette.ts       |  0
+ src/{art => game/animations}/textures.ts      |  0
+ src/game/audio/README.md                      | 11 +++++
+ src/{ => game}/audio/SoundManager.ts          |  0
+ src/game/levels/README.md                     | 11 +++++
+ src/{ => game}/levels/data/level-01.json      |  0
+ src/{ => game}/levels/loader.ts               |  0
+ src/{ => game}/levels/schema.ts               |  0
+ src/gameplay/powerups/README.md               |  5 ---
+ src/main.ts                                   |  2 +-
+ .../engine}/Determinism.test.ts               |  4 +-
+ .../engine}/PhaseMachine.test.ts              |  2 +-
+ .../engine}/PhysicsClock.test.ts              |  2 +-
+ tests/{ => game}/levels/schema.test.ts        |  4 +-
+ 56 files changed, 190 insertions(+), 68 deletions(-)
+ create mode 100644 src/app/README.md
+ rename src/{game => app}/config.ts (79%)
+ rename src/{game => app}/constants.ts (100%)
+ create mode 100644 src/backend/README.md
+ create mode 100644 src/backend/engine/README.md
+ rename src/{ => backend/engine}/core/CameraRig.ts (96%)
+ rename src/{ => backend/engine}/core/Collision.ts (100%)
+ rename src/{ => backend/engine}/core/DebugOverlay.ts (100%)
+ rename src/{ => backend/engine}/core/Events.ts (96%)
+ rename src/{ => backend/engine}/core/FlapController.ts (100%)
+ rename src/{ => backend/engine}/core/LevelRuntime.ts (97%)
+ rename src/{ => backend/engine}/core/PerformanceMonitor.ts (100%)
+ rename src/{ => backend/engine}/core/PhaseMachine.ts (100%)
+ rename src/{ => backend/engine}/core/PhysicsClock.ts (100%)
+ rename src/{ => backend/engine}/core/README.md (90%)
+ rename src/{ => backend/engine}/core/Replay.ts (100%)
+ rename src/{ => backend/engine}/core/ReplayPlayer.ts (100%)
+ rename src/{ => backend/engine}/core/Rng.ts (100%)
+ rename src/{ => backend/engine}/entities/CloneGroup.ts (98%)
+ rename src/{ => backend/engine}/entities/Clony.ts (98%)
+ rename src/{ => backend/engine}/gameplay/hazards/README.md (67%)
+ rename src/{ => backend/engine}/gameplay/hazards/index.ts (100%)
+ rename src/{ => backend/engine}/gameplay/objectives/README.md (74%)
+ rename src/{ => backend/engine}/gameplay/objectives/index.ts (100%)
+ rename src/{ => backend/engine}/gameplay/portals/README.md (83%)
+ rename src/{ => backend/engine}/gameplay/portals/index.ts (100%)
+ create mode 100644 src/backend/engine/gameplay/powerups/README.md
+ rename src/{ => backend/engine}/gameplay/powerups/index.ts (88%)
+ rename src/{ => backend/engine}/scenes/GameScene.ts (97%)
+ rename src/{ => backend/engine}/state/CloneState.ts (96%)
+ create mode 100644 src/backend/storage/README.md
+ rename src/{meta => backend/storage}/progress.ts (100%)
+ create mode 100644 src/frontend/README.md
+ create mode 100644 src/frontend/ui/README.md
+ rename src/{ => frontend/ui}/scenes/BootScene.ts (68%)
+ rename src/{ => frontend/ui}/scenes/HUDScene.ts (92%)
+ create mode 100644 src/game/README.md
+ create mode 100644 src/game/animations/README.md
+ rename src/{art => game/animations}/palette.ts (100%)
+ rename src/{art => game/animations}/textures.ts (100%)
+ create mode 100644 src/game/audio/README.md
+ rename src/{ => game}/audio/SoundManager.ts (100%)
+ create mode 100644 src/game/levels/README.md
+ rename src/{ => game}/levels/data/level-01.json (100%)
+ rename src/{ => game}/levels/loader.ts (100%)
+ rename src/{ => game}/levels/schema.ts (100%)
+ delete mode 100644 src/gameplay/powerups/README.md
+ rename tests/{core => backend/engine}/Determinism.test.ts (92%)
+ rename tests/{core => backend/engine}/PhaseMachine.test.ts (93%)
+ rename tests/{core => backend/engine}/PhysicsClock.test.ts (96%)
+ rename tests/{ => game}/levels/schema.test.ts (80%)
+
+diff --git a/BADLAND_PLAN.md b/BADLAND_PLAN.md
+index ab59146..fa8a752 100644
+--- a/BADLAND_PLAN.md
++++ b/BADLAND_PLAN.md
+@@ -45,17 +45,16 @@
+ 
+ ```
+ src/
+-  core/        FlapController — ввод (тап/удержание/отпускание)
+-  entities/    Clony, CloneGroup — клон и стая
+-  state/       CloneState — единый набор эффектов на стаю
+-  gameplay/    powerups/, hazards/, portals/, objectives/
+-  levels/      schema.ts, loader.ts, data/*.json
+-  art/         palette.ts, textures.ts, parallax (в GameScene)
+-  audio/       SoundManager
+-  meta/        progress (localStorage)
+-  editor/      редактор уровней (спринт 3–4)
+-  scenes/      BootScene, GameScene, HUDScene
+-tests/         vitest + playwright
++  app/                  конфиг Phaser, общие константы
++  backend/engine/       BE: core/ (ввод, время, события, камера), entities/ (Clony, CloneGroup),
++                        state/ (CloneState), gameplay/ (powerups, hazards, portals, objectives), scenes/GameScene
++  backend/storage/      BS: прогресс и настройки (localStorage)
++  frontend/ui/          FV: BootScene, HUDScene, меню и экраны
++  game/levels/          GL: schema.ts, loader.ts, data/*.json
++  game/audio/           GS: SoundManager
++  game/animations/      GA: palette.ts, textures.ts, анимации, VFX
++  editor/               редактор уровней (спринт 3–4)
++tests/                  vitest + playwright, та же структура, что в src/
+ ```
+ 
+ Ключевое решение: **единый `CloneState`** (size, speed, sticky, bouncy, timeScale, roll, isCube) хранится в `CloneGroup`, а не в каждом клоне. Так комбинации эффектов не расходятся между клонами стаи.
+diff --git a/README.md b/README.md
+index 0c49915..8581813 100644
+--- a/README.md
++++ b/README.md
+@@ -19,23 +19,39 @@ npm run build    # tsc + сборка в dist/
+ 
+ ## Структура
+ 
++Код разделён по областям — у каждой своя папка, свой код задач и свои ответственные. Работайте в папке своей области; в каждой лежит README со списком задач.
++
+ ```
+-src/core          ввод
+-src/entities      Clony, CloneGroup
+-src/state         CloneState (эффекты стаи)
+-src/gameplay      powerups, hazards, portals, objectives
+-src/levels        схема, загрузчик, данные уровней
+-src/art           палитры, генерация текстур
+-src/audio         SoundManager
+-src/meta          прогресс в localStorage
+-src/editor        редактор уровней (спринт 3–4)
+-src/scenes        Boot, Game, HUD
++src/
++  main.ts                 точка входа
++  app/                    общий каркас: конфиг Phaser, константы
++  backend/                B  — Backend (#2)
++    engine/               BE — движок (#4): core, entities, state, gameplay, GameScene
++    storage/              BS — хранилище данных (#6): прогресс, настройки
++  frontend/               F  — Frontend (#3)
++    ui/                   FV — визуал и оформление, UX/UI (#7): экраны, HUD, меню
++  game/                   G  — игровая составляющая (#17)
++    levels/               GL — уровни (#18): схема, загрузчик, JSON-уровни
++    audio/                GS — звук (#19): SoundManager, звуки, музыка
++    animations/           GA — анимации и графика (#23): палитры, текстуры, VFX
++  editor/                 редактор уровней (BS4, #16 — по желанию)
++tests/                    тесты повторяют структуру src/: tests/backend/engine, tests/game/levels
++public/assets/            статические ассеты (крупные — см. AssetsLink.md)
+ ```
+ 
++| Код | Область | Папка | Ответственные |
++|---|---|---|---|
++| BE | Движок | `src/backend/engine` | [Миша](https://github.com/stupiqplonde), [DozFire-College](https://github.com/DozFire-College) |
++| BS | Хранилище | `src/backend/storage` | [Hitsuga-K](https://github.com/Hitsuga-K) |
++| FV | Визуал и оформление (UX/UI) | `src/frontend/ui` | [Саша](https://github.com/Gor0o0) |
++| GL | Уровни | `src/game/levels` | не назначен |
++| GS | Звук | `src/game/audio` | не назначен |
++| GA | Анимации и графика | `src/game/animations` | не назначен |
++
+ ## Что уже работает
+ 
+ - Phaser 3 + Matter.js + TypeScript + Vite.
+-- Ядро A1: фиксированный шаг физики 60 Гц, collision categories, типизированная шина событий, `LevelRuntime`, камера за центроидом с dead zone/look-ahead/zoom-out, пул клонов, state machine сцены, seed + запись ввода, замер физики, debug-overlay (F1).
++- Ядро движка (BE): фиксированный шаг физики 60 Гц, collision categories, типизированная шина событий, `LevelRuntime`, камера за центроидом с dead zone/look-ahead/zoom-out, пул клонов, state machine сцены, seed + запись ввода, замер физики, debug-overlay (F1).
+ - Силуэтные текстуры, параллакс-слои и палитры четырёх фаз.
+ - `FlapController`: тап — импульс, удержание — тяга, отпускание — гравитация.
+ - `CloneGroup` с общим `CloneState`; пауэр-ап `duplicate` создаёт нового клона.
+@@ -44,4 +60,4 @@ src/scenes        Boot, Game, HUD
+ 
+ ## Что дальше (по спринтам)
+ 
+-A2 — остальные апы и опасности; A3 — 15 уровней; A4 — меню/сохранения; A5 — звук и VFX; A6 — редактор и QA-инфраструктура.
++Бонусы и ловушки — BE4/BE5 (#37, #38); 15 уровней — GL (#18); меню и экраны — FV (#7); сохранения — BS (#6); звук — GS (#19); анимации и VFX — GA (#23); редактор — BS4 (#16); тестирование — #41.
+diff --git a/public/assets/README.md b/public/assets/README.md
+index 2c3d165..f1d3d0c 100644
+--- a/public/assets/README.md
++++ b/public/assets/README.md
+@@ -1,5 +1,5 @@
+ # Ассеты
+ 
+-Сейчас вся графика генерируется кодом в `src/art/textures.ts`.
++Сейчас вся графика генерируется кодом в `src/game/animations/textures.ts`.
+ 
+-S6 и S7 добавляют сюда CC0/CBY силуэты, фоны, SFX и BGM. Обязательно вести `ATTRIBUTION.md` с источниками и лицензиями. Оригинальные ассеты BADLAND использовать нельзя.
++Сюда добавляются графика (GA, #23) и звук (GS, #19): CC0/CBY силуэты, фоны, SFX и BGM. Обязательно вести `ATTRIBUTION.md` с источниками и лицензиями. Оригинальные ассеты BADLAND использовать нельзя.
+diff --git a/src/app/README.md b/src/app/README.md
+new file mode 100644
+index 0000000..21a87ea
+--- /dev/null
++++ b/src/app/README.md
+@@ -0,0 +1,5 @@
++# Общий каркас приложения
++
++Не принадлежит ни одной области: настройки Phaser (`config.ts`) и общие константы, например размер экрана (`constants.ts`). Здесь же регистрируются сцены из разных областей. Точка входа — `src/main.ts`.
++
++Правки здесь затрагивают всех — согласуйте их с командой. Каркас проекта и CI — BE1 [#33](https://github.com/TopCollegeTCF/DarkEnergy/issues/33).
+diff --git a/src/game/config.ts b/src/app/config.ts
+similarity index 79%
+rename from src/game/config.ts
+rename to src/app/config.ts
+index 66f9f9b..5074ada 100644
+--- a/src/game/config.ts
++++ b/src/app/config.ts
+@@ -1,8 +1,8 @@
+ import Phaser from 'phaser';
+ import { VIEW_HEIGHT, VIEW_WIDTH } from './constants';
+-import { BootScene } from '../scenes/BootScene';
+-import { GameScene } from '../scenes/GameScene';
+-import { HUDScene } from '../scenes/HUDScene';
++import { BootScene } from '../frontend/ui/scenes/BootScene';
++import { GameScene } from '../backend/engine/scenes/GameScene';
++import { HUDScene } from '../frontend/ui/scenes/HUDScene';
+ 
+ export const GAME_CONFIG: Phaser.Types.Core.GameConfig = {
+   type: Phaser.AUTO,
+diff --git a/src/game/constants.ts b/src/app/constants.ts
+similarity index 100%
+rename from src/game/constants.ts
+rename to src/app/constants.ts
+diff --git a/src/backend/README.md b/src/backend/README.md
+new file mode 100644
+index 0000000..fe09f6b
+--- /dev/null
++++ b/src/backend/README.md
+@@ -0,0 +1,8 @@
++# B — Backend
++
++Эпик: [#2 Backend разработка](https://github.com/TopCollegeTCF/DarkEnergy/issues/2). Ответственные: [Миша](https://github.com/stupiqplonde), [DozFire-College](https://github.com/DozFire-College).
++
++| Папка | Код | Что внутри | Эпик |
++|---|---|---|---|
++| [`engine/`](./engine) | BE | Движок: ядро, стая клонов, физика, бонусы и ловушки, игровая сцена | [#4](https://github.com/TopCollegeTCF/DarkEnergy/issues/4) |
++| [`storage/`](./storage) | BS | Хранилище: прогресс, настройки, черновики редактора | [#6](https://github.com/TopCollegeTCF/DarkEnergy/issues/6) |
+diff --git a/src/backend/engine/README.md b/src/backend/engine/README.md
+new file mode 100644
+index 0000000..d0a7f98
+--- /dev/null
++++ b/src/backend/engine/README.md
+@@ -0,0 +1,13 @@
++# BE — Движок
++
++Эпик: [#4 Разработка движка](https://github.com/TopCollegeTCF/DarkEnergy/issues/4). Входит в B — Backend ([#2](https://github.com/TopCollegeTCF/DarkEnergy/issues/2)).
++
++| Папка | Что внутри | Задачи |
++|---|---|---|
++| `core/` | Игровое время, шина событий, ввод, камера, коллизии, отладка (F1) | BE2 [#35](https://github.com/TopCollegeTCF/DarkEnergy/issues/35), BE3 [#36](https://github.com/TopCollegeTCF/DarkEnergy/issues/36) |
++| `entities/` | `Clony`, `CloneGroup` — клон и стая | BE3 [#36](https://github.com/TopCollegeTCF/DarkEnergy/issues/36) |
++| `state/` | `CloneState` — общие эффекты стаи | BE4 [#37](https://github.com/TopCollegeTCF/DarkEnergy/issues/37), BE5 [#38](https://github.com/TopCollegeTCF/DarkEnergy/issues/38) |
++| `gameplay/` | Бонусы, ловушки, порталы, яйца | BE4 [#37](https://github.com/TopCollegeTCF/DarkEnergy/issues/37), BE5 [#38](https://github.com/TopCollegeTCF/DarkEnergy/issues/38) |
++| `scenes/` | `GameScene` — сцена уровня, собирает всё вместе | BE4 [#37](https://github.com/TopCollegeTCF/DarkEnergy/issues/37) |
++
++Каркас проекта и CI — BE1 [#33](https://github.com/TopCollegeTCF/DarkEnergy/issues/33), производительность и бета — BE6 [#39](https://github.com/TopCollegeTCF/DarkEnergy/issues/39). Тесты движка лежат в `tests/backend/engine/`.
+diff --git a/src/core/CameraRig.ts b/src/backend/engine/core/CameraRig.ts
+similarity index 96%
+rename from src/core/CameraRig.ts
+rename to src/backend/engine/core/CameraRig.ts
+index 598dae8..61e17a2 100644
+--- a/src/core/CameraRig.ts
++++ b/src/backend/engine/core/CameraRig.ts
+@@ -1,5 +1,5 @@
+ import Phaser from 'phaser';
+-import { VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants';
++import { VIEW_HEIGHT, VIEW_WIDTH } from '../../../app/constants';
+ 
+ /** Камера: следует за центроидом стаи, смотрит вперёд по скорости и слегка отдаляется при разлёте. */
+ export class CameraRig {
+diff --git a/src/core/Collision.ts b/src/backend/engine/core/Collision.ts
+similarity index 100%
+rename from src/core/Collision.ts
+rename to src/backend/engine/core/Collision.ts
+diff --git a/src/core/DebugOverlay.ts b/src/backend/engine/core/DebugOverlay.ts
+similarity index 100%
+rename from src/core/DebugOverlay.ts
+rename to src/backend/engine/core/DebugOverlay.ts
+diff --git a/src/core/Events.ts b/src/backend/engine/core/Events.ts
+similarity index 96%
+rename from src/core/Events.ts
+rename to src/backend/engine/core/Events.ts
+index 3032222..1becba6 100644
+--- a/src/core/Events.ts
++++ b/src/backend/engine/core/Events.ts
+@@ -1,5 +1,5 @@
+ import Phaser from 'phaser';
+-import type { PowerUpType } from '../levels/schema';
++import type { PowerUpType } from '../../../game/levels/schema';
+ import type { GamePhase } from './PhaseMachine';
+ 
+ export interface HudSnapshot {
+diff --git a/src/core/FlapController.ts b/src/backend/engine/core/FlapController.ts
+similarity index 100%
+rename from src/core/FlapController.ts
+rename to src/backend/engine/core/FlapController.ts
+diff --git a/src/core/LevelRuntime.ts b/src/backend/engine/core/LevelRuntime.ts
+similarity index 97%
+rename from src/core/LevelRuntime.ts
+rename to src/backend/engine/core/LevelRuntime.ts
+index 0e7333c..1452cc3 100644
+--- a/src/core/LevelRuntime.ts
++++ b/src/backend/engine/core/LevelRuntime.ts
+@@ -1,12 +1,12 @@
+ import Phaser from 'phaser';
+-import type { Palette } from '../art/palette';
+-import { TEXTURES } from '../art/textures';
++import type { Palette } from '../../../game/animations/palette';
++import { TEXTURES } from '../../../game/animations/textures';
+ import { CATEGORY_SENSOR, CATEGORY_TERRAIN } from '../entities/Clony';
+ import { HAZARD_LABEL_PREFIX } from '../gameplay/hazards';
+ import { EGG_LABEL } from '../gameplay/objectives';
+ import { PORTAL_LABEL } from '../gameplay/portals';
+ import { POWERUP_COLORS, POWERUP_LABEL_PREFIX } from '../gameplay/powerups';
+-import type { Level, PowerUpType } from '../levels/schema';
++import type { Level, PowerUpType } from '../../../game/levels/schema';
+ import { pairHasLabel, type CollisionPair, type LabeledBody, type MatterBody } from './Collision';
+ 
+ interface SensorObject {
+diff --git a/src/core/PerformanceMonitor.ts b/src/backend/engine/core/PerformanceMonitor.ts
+similarity index 100%
+rename from src/core/PerformanceMonitor.ts
+rename to src/backend/engine/core/PerformanceMonitor.ts
+diff --git a/src/core/PhaseMachine.ts b/src/backend/engine/core/PhaseMachine.ts
+similarity index 100%
+rename from src/core/PhaseMachine.ts
+rename to src/backend/engine/core/PhaseMachine.ts
+diff --git a/src/core/PhysicsClock.ts b/src/backend/engine/core/PhysicsClock.ts
+similarity index 100%
+rename from src/core/PhysicsClock.ts
+rename to src/backend/engine/core/PhysicsClock.ts
+diff --git a/src/core/README.md b/src/backend/engine/core/README.md
+similarity index 90%
+rename from src/core/README.md
+rename to src/backend/engine/core/README.md
+index 49fee26..1230383 100644
+--- a/src/core/README.md
++++ b/src/backend/engine/core/README.md
+@@ -1,4 +1,4 @@
+-# Ядро (A1)
++# Ядро движка — BE2 [#35](https://github.com/TopCollegeTCF/DarkEnergy/issues/35), BE3 [#36](https://github.com/TopCollegeTCF/DarkEnergy/issues/36)
+ 
+ ## Контракты
+ 
+@@ -24,4 +24,4 @@
+ 1. Включить `enableSleeping` и замерить 20+ клонов на мобильном; при необходимости — упростить collision-фильтры сенсоров.
+ 2. Подключить `ReplayPlayer` к горячей клавише: перезапуск уровня с записанным вводом.
+ 3. Экспорт реплея в консоль/файл по завершении уровня (уже есть `ReplayRecorder.export`).
+-4. Вынести параллакс из `GameScene` в `art/Parallax.ts`, чтобы сцена была совсем тонкой.
++4. Вынести параллакс из `GameScene` в `src/game/animations/Parallax.ts`, чтобы сцена была совсем тонкой.
+diff --git a/src/core/Replay.ts b/src/backend/engine/core/Replay.ts
+similarity index 100%
+rename from src/core/Replay.ts
+rename to src/backend/engine/core/Replay.ts
+diff --git a/src/core/ReplayPlayer.ts b/src/backend/engine/core/ReplayPlayer.ts
+similarity index 100%
+rename from src/core/ReplayPlayer.ts
+rename to src/backend/engine/core/ReplayPlayer.ts
+diff --git a/src/core/Rng.ts b/src/backend/engine/core/Rng.ts
+similarity index 100%
+rename from src/core/Rng.ts
+rename to src/backend/engine/core/Rng.ts
+diff --git a/src/entities/CloneGroup.ts b/src/backend/engine/entities/CloneGroup.ts
+similarity index 98%
+rename from src/entities/CloneGroup.ts
+rename to src/backend/engine/entities/CloneGroup.ts
+index 266bc17..f37f462 100644
+--- a/src/entities/CloneGroup.ts
++++ b/src/backend/engine/entities/CloneGroup.ts
+@@ -1,7 +1,7 @@
+ import Phaser from 'phaser';
+ import { Clony, MAX_MEMBERS } from './Clony';
+ import { applyPowerUp, createCloneState, type CloneState } from '../state/CloneState';
+-import type { PowerUpType } from '../levels/schema';
++import type { PowerUpType } from '../../../game/levels/schema';
+ import type { Rng } from '../core/Rng';
+ 
+ /** Стая клонов: все участники разделяют одно состояние эффектов. */
+diff --git a/src/entities/Clony.ts b/src/backend/engine/entities/Clony.ts
+similarity index 98%
+rename from src/entities/Clony.ts
+rename to src/backend/engine/entities/Clony.ts
+index dd7d1c4..0809e74 100644
+--- a/src/entities/Clony.ts
++++ b/src/backend/engine/entities/Clony.ts
+@@ -1,5 +1,5 @@
+ import Phaser from 'phaser';
+-import { TEXTURES } from '../art/textures';
++import { TEXTURES } from '../../../game/animations/textures';
+ import type { CloneState } from '../state/CloneState';
+ 
+ // Импульс и сила тяги подлежат тюнингу в Спринте 1 (задача A1).
+diff --git a/src/gameplay/hazards/README.md b/src/backend/engine/gameplay/hazards/README.md
+similarity index 67%
+rename from src/gameplay/hazards/README.md
+rename to src/backend/engine/gameplay/hazards/README.md
+index cd4ae97..c7dc34e 100644
+--- a/src/gameplay/hazards/README.md
++++ b/src/backend/engine/gameplay/hazards/README.md
+@@ -1,5 +1,5 @@
+-# Опасности (A2)
++# Опасности — BE4 (#37), BE5 (#38)
+ 
+-Метки Matter-тел: `hazard:<type>`. Поддерживаемые типы — `HAZARD_TYPES` в `src/levels/schema.ts`.
++Метки Matter-тел: `hazard:<type>`. Поддерживаемые типы — `HAZARD_TYPES` в `src/game/levels/schema.ts`.
+ 
+ Спринт 2: добавить турели/снаряды, лазеры, падающие камни, ледяные лучи и спецэффекты гибели.
+diff --git a/src/gameplay/hazards/index.ts b/src/backend/engine/gameplay/hazards/index.ts
+similarity index 100%
+rename from src/gameplay/hazards/index.ts
+rename to src/backend/engine/gameplay/hazards/index.ts
+diff --git a/src/gameplay/objectives/README.md b/src/backend/engine/gameplay/objectives/README.md
+similarity index 74%
+rename from src/gameplay/objectives/README.md
+rename to src/backend/engine/gameplay/objectives/README.md
+index 7a96cec..5b9c8fb 100644
+--- a/src/gameplay/objectives/README.md
++++ b/src/backend/engine/gameplay/objectives/README.md
+@@ -1,4 +1,4 @@
+-# Цели уровня / яйца (A2, S9)
++# Цели уровня / яйца — BE4 (#37)
+ 
+ По три цели на уровень. Сейчас сбор яиц считается в `GameScene` и отображается в HUD.
+-Спринт 3: условия «не потерять стаю», «за фиксированное время», сохранение в `meta/progress`.
++Спринт 3: условия «не потерять стаю», «за фиксированное время», сохранение в `src/backend/storage` (BS2, #14).
+diff --git a/src/gameplay/objectives/index.ts b/src/backend/engine/gameplay/objectives/index.ts
+similarity index 100%
+rename from src/gameplay/objectives/index.ts
+rename to src/backend/engine/gameplay/objectives/index.ts
+diff --git a/src/gameplay/portals/README.md b/src/backend/engine/gameplay/portals/README.md
+similarity index 83%
+rename from src/gameplay/portals/README.md
+rename to src/backend/engine/gameplay/portals/README.md
+index a78a7f7..6427388 100644
+--- a/src/gameplay/portals/README.md
++++ b/src/backend/engine/gameplay/portals/README.md
+@@ -1,3 +1,3 @@
+-# Порталы (A2)
++# Порталы — BE4 (#37)
+ 
+ Сейчас: сенсор `portal` завершает уровень. Спринт 3: обычный/кубический/time orb трансформации.
+diff --git a/src/gameplay/portals/index.ts b/src/backend/engine/gameplay/portals/index.ts
+similarity index 100%
+rename from src/gameplay/portals/index.ts
+rename to src/backend/engine/gameplay/portals/index.ts
+diff --git a/src/backend/engine/gameplay/powerups/README.md b/src/backend/engine/gameplay/powerups/README.md
+new file mode 100644
+index 0000000..a649670
+--- /dev/null
++++ b/src/backend/engine/gameplay/powerups/README.md
+@@ -0,0 +1,5 @@
++# Пауэр-апы — BE4 (#37), BE5 (#38)
++
++Типы описаны в `src/game/levels/schema.ts` (`POWER_UP_TYPES`), эффекты — в `src/backend/engine/state/CloneState.ts`, размножение — в `src/backend/engine/entities/CloneGroup.ts`.
++
++Спринт 2: турели, лазеры, огнемёты и полный набор апов; эффекты sticky/bouncy дают иммунитет к пилам, но не к раздавливанию.
+diff --git a/src/gameplay/powerups/index.ts b/src/backend/engine/gameplay/powerups/index.ts
+similarity index 88%
+rename from src/gameplay/powerups/index.ts
+rename to src/backend/engine/gameplay/powerups/index.ts
+index 8c5723f..827c085 100644
+--- a/src/gameplay/powerups/index.ts
++++ b/src/backend/engine/gameplay/powerups/index.ts
+@@ -1,4 +1,4 @@
+-import type { PowerUpType } from '../../levels/schema';
++import type { PowerUpType } from '../../../../game/levels/schema';
+ 
+ export const POWERUP_LABEL_PREFIX = 'powerup:';
+ 
+diff --git a/src/scenes/GameScene.ts b/src/backend/engine/scenes/GameScene.ts
+similarity index 97%
+rename from src/scenes/GameScene.ts
+rename to src/backend/engine/scenes/GameScene.ts
+index 573031c..93d9f31 100644
+--- a/src/scenes/GameScene.ts
++++ b/src/backend/engine/scenes/GameScene.ts
+@@ -1,5 +1,5 @@
+ import Phaser from 'phaser';
+-import { getPalette, type Palette } from '../art/palette';
++import { getPalette, type Palette } from '../../../game/animations/palette';
+ import { CameraRig } from '../core/CameraRig';
+ import { pairHasLabel, otherLabel, type CollisionEvent, type CollisionPair } from '../core/Collision';
+ import { DebugOverlay } from '../core/DebugOverlay';
+@@ -12,12 +12,12 @@ import { PhysicsClock, FIXED_STEP_MS } from '../core/PhysicsClock';
+ import { ReplayRecorder } from '../core/Replay';
+ import { CloneGroup } from '../entities/CloneGroup';
+ import type { Clony } from '../entities/Clony';
+-import { VIEW_WIDTH } from '../game/constants';
++import { VIEW_WIDTH } from '../../../app/constants';
+ import { isHazardLabel } from '../gameplay/hazards';
+ import { PORTAL_LABEL } from '../gameplay/portals';
+ import { POWERUP_LABEL_PREFIX } from '../gameplay/powerups';
+-import { loadLevel } from '../levels/loader';
+-import type { Level } from '../levels/schema';
++import { loadLevel } from '../../../game/levels/loader';
++import type { Level } from '../../../game/levels/schema';
+ 
+ const LEVEL_ID = 'level-01';
+ 
+diff --git a/src/state/CloneState.ts b/src/backend/engine/state/CloneState.ts
+similarity index 96%
+rename from src/state/CloneState.ts
+rename to src/backend/engine/state/CloneState.ts
+index f860736..a9b1241 100644
+--- a/src/state/CloneState.ts
++++ b/src/backend/engine/state/CloneState.ts
+@@ -1,4 +1,4 @@
+-import type { PowerUpType } from '../levels/schema';
++import type { PowerUpType } from '../../../game/levels/schema';
+ 
+ /**
+  * Единое состояние эффектов стаи. Хранится в CloneGroup, а не в каждом клоне:
+diff --git a/src/backend/storage/README.md b/src/backend/storage/README.md
+new file mode 100644
+index 0000000..c453406
+--- /dev/null
++++ b/src/backend/storage/README.md
+@@ -0,0 +1,12 @@
++# BS — Хранилище данных
++
++Эпик: [#6 Разработка хранилища данных](https://github.com/TopCollegeTCF/DarkEnergy/issues/6). Ответственный: [Hitsuga-K](https://github.com/Hitsuga-K). Входит в B — Backend ([#2](https://github.com/TopCollegeTCF/DarkEnergy/issues/2)).
++
++Вся работа с `localStorage` идёт только отсюда — сцены напрямую в `localStorage` не обращаются.
++
++| Задача | Что сделать |
++|---|---|
++| BS1 [#13](https://github.com/TopCollegeTCF/DarkEnergy/issues/13) | Слой хранилища: обёртка над `localStorage` |
++| BS2 [#14](https://github.com/TopCollegeTCF/DarkEnergy/issues/14) | Сохранение прогресса: уровни, яйца, рекорды (сейчас — `progress.ts`) |
++| BS3 [#15](https://github.com/TopCollegeTCF/DarkEnergy/issues/15) | Сохранение настроек |
++| BS4 [#16](https://github.com/TopCollegeTCF/DarkEnergy/issues/16) | Черновики редактора, импорт и экспорт (по желанию) |
+diff --git a/src/meta/progress.ts b/src/backend/storage/progress.ts
+similarity index 100%
+rename from src/meta/progress.ts
+rename to src/backend/storage/progress.ts
+diff --git a/src/editor/README.md b/src/editor/README.md
+index 51b89e9..0f5a29c 100644
+--- a/src/editor/README.md
++++ b/src/editor/README.md
+@@ -1,12 +1,14 @@
+-# Редактор уровней (A6, спринт 3–4)
++# Редактор уровней (спринт 3–4, по желанию)
++
++Сохранение черновиков, импорт и экспорт — BS4 [#16](https://github.com/TopCollegeTCF/DarkEnergy/issues/16).
+ 
+ Инструмент работает в браузере и использует тот же `LevelSchema`, что и игра.
+ 
+ План:
+ - сетка и палитра объектов (platform / hazard / powerup / egg / spawn / portal);
+ - drag&drop + панель свойств;
+-- экспорт/импорт JSON в формате `src/levels/data/*.json`;
++- экспорт/импорт JSON в формате `src/game/levels/data/*.json`;
+ - кнопка «тестовый прогон» → запуск `GameScene` с редактируемым уровнем;
+ - debug-overlay: hitbox, FPS, entity count.
+ 
+-Основные пользователи редактора — S1, S2, S3.
++Основные пользователи редактора — дизайнеры уровней.
+diff --git a/src/frontend/README.md b/src/frontend/README.md
+new file mode 100644
+index 0000000..20e69cc
+--- /dev/null
++++ b/src/frontend/README.md
+@@ -0,0 +1,7 @@
++# F — Frontend
++
++Эпик: [#3 Frontend разработка](https://github.com/TopCollegeTCF/DarkEnergy/issues/3). Ответственный: [Саша](https://github.com/Gor0o0).
++
++| Папка | Код | Что внутри | Эпик |
++|---|---|---|---|
++| [`ui/`](./ui) | FV | Визуал и оформление (UX/UI): экраны, меню, HUD, пауза, настройки | [#7](https://github.com/TopCollegeTCF/DarkEnergy/issues/7) |
+diff --git a/src/frontend/ui/README.md b/src/frontend/ui/README.md
+new file mode 100644
+index 0000000..02dc8e1
+--- /dev/null
++++ b/src/frontend/ui/README.md
+@@ -0,0 +1,15 @@
++# FV — Визуал и оформление (UX/UI)
++
++Эпик: [#7 Разработка главного визуала/оформления приложения](https://github.com/TopCollegeTCF/DarkEnergy/issues/7). Входит в F — Frontend ([#3](https://github.com/TopCollegeTCF/DarkEnergy/issues/3)).
++
++Новые экраны кладём в `scenes/`, общие UI-компоненты (кнопка, панель, иконка яйца) — в `components/`, тексты интерфейса RU/EN — в один файл строк.
++
++| Задача | Что сделать |
++|---|---|
++| FV1 [#8](https://github.com/TopCollegeTCF/DarkEnergy/issues/8) | Каркас интерфейса и переходы между экранами |
++| FV2 [#9](https://github.com/TopCollegeTCF/DarkEnergy/issues/9) | Главное меню и выбор уровня |
++| FV3 [#10](https://github.com/TopCollegeTCF/DarkEnergy/issues/10) | HUD и пауза (сейчас — `scenes/HUDScene.ts`) |
++| FV4 [#11](https://github.com/TopCollegeTCF/DarkEnergy/issues/11) | Экран результатов и подсказки |
++| FV5 [#12](https://github.com/TopCollegeTCF/DarkEnergy/issues/12) | Экран настроек |
++
++`scenes/BootScene.ts` — стартовая загрузка перед первым экраном.
+diff --git a/src/scenes/BootScene.ts b/src/frontend/ui/scenes/BootScene.ts
+similarity index 68%
+rename from src/scenes/BootScene.ts
+rename to src/frontend/ui/scenes/BootScene.ts
+index e4268b8..1be2ff4 100644
+--- a/src/scenes/BootScene.ts
++++ b/src/frontend/ui/scenes/BootScene.ts
+@@ -1,7 +1,7 @@
+ import Phaser from 'phaser';
+-import { createTextures } from '../art/textures';
+-import { GameEventBus } from '../core/Events';
+-import { DEFAULT_SEED, Rng } from '../core/Rng';
++import { createTextures } from '../../../game/animations/textures';
++import { GameEventBus } from '../../../backend/engine/core/Events';
++import { DEFAULT_SEED, Rng } from '../../../backend/engine/core/Rng';
+ 
+ export class BootScene extends Phaser.Scene {
+   constructor() {
+diff --git a/src/scenes/HUDScene.ts b/src/frontend/ui/scenes/HUDScene.ts
+similarity index 92%
+rename from src/scenes/HUDScene.ts
+rename to src/frontend/ui/scenes/HUDScene.ts
+index cd5927a..9aba4d7 100644
+--- a/src/scenes/HUDScene.ts
++++ b/src/frontend/ui/scenes/HUDScene.ts
+@@ -1,6 +1,6 @@
+ import Phaser from 'phaser';
+-import { getBus, type HudSnapshot } from '../core/Events';
+-import { VIEW_HEIGHT } from '../game/constants';
++import { getBus, type HudSnapshot } from '../../../backend/engine/core/Events';
++import { VIEW_HEIGHT } from '../../../app/constants';
+ 
+ export class HUDScene extends Phaser.Scene {
+   private readonly hud: HudSnapshot = {};
+diff --git a/src/game/README.md b/src/game/README.md
+new file mode 100644
+index 0000000..e1baafd
+--- /dev/null
++++ b/src/game/README.md
+@@ -0,0 +1,9 @@
++# G — Игровая составляющая
++
++Эпик: [#17 Разработка игровой составляющей части](https://github.com/TopCollegeTCF/DarkEnergy/issues/17). Ответственный пока не назначен.
++
++| Папка | Код | Что внутри | Эпик |
++|---|---|---|---|
++| [`levels/`](./levels) | GL | Схема уровня, загрузчик, JSON-уровни | [#18](https://github.com/TopCollegeTCF/DarkEnergy/issues/18) |
++| [`audio/`](./audio) | GS | `SoundManager`, звуки событий, музыка | [#19](https://github.com/TopCollegeTCF/DarkEnergy/issues/19) |
++| [`animations/`](./animations) | GA | Палитры, текстуры, анимации, VFX | [#23](https://github.com/TopCollegeTCF/DarkEnergy/issues/23) |
+diff --git a/src/game/animations/README.md b/src/game/animations/README.md
+new file mode 100644
+index 0000000..0c4c0ac
+--- /dev/null
++++ b/src/game/animations/README.md
+@@ -0,0 +1,14 @@
++# GA — Анимации и графика
++
++Эпик: [#23 Игровые анимации приложения](https://github.com/TopCollegeTCF/DarkEnergy/issues/23). Входит в G — Игровая составляющая ([#17](https://github.com/TopCollegeTCF/DarkEnergy/issues/17)).
++
++Сейчас здесь `palette.ts` (палитры рассвет/день/закат/ночь) и `textures.ts` (силуэтные текстуры, рисуются кодом).
++
++| Задача | Что сделать |
++|---|---|
++| GA1 [#24](https://github.com/TopCollegeTCF/DarkEnergy/issues/24) | Пайплайн анимаций: атласы, реестр `animations.ts`, скорость времени |
++| GA2 [#25](https://github.com/TopCollegeTCF/DarkEnergy/issues/25) | Анимации клона |
++| GA3 [#26](https://github.com/TopCollegeTCF/DarkEnergy/issues/26) | Анимации ловушек, бонусов, яиц и портала |
++| GA4 [#27](https://github.com/TopCollegeTCF/DarkEnergy/issues/27) | VFX: частицы и тряска экрана |
++| GA5 [#28](https://github.com/TopCollegeTCF/DarkEnergy/issues/28) | Анимации окружения, параллакс, палитры |
++| GA6 [#29](https://github.com/TopCollegeTCF/DarkEnergy/issues/29) | Анимации интерфейса |
+diff --git a/src/art/palette.ts b/src/game/animations/palette.ts
+similarity index 100%
+rename from src/art/palette.ts
+rename to src/game/animations/palette.ts
+diff --git a/src/art/textures.ts b/src/game/animations/textures.ts
+similarity index 100%
+rename from src/art/textures.ts
+rename to src/game/animations/textures.ts
+diff --git a/src/game/audio/README.md b/src/game/audio/README.md
+new file mode 100644
+index 0000000..cfa3937
+--- /dev/null
++++ b/src/game/audio/README.md
+@@ -0,0 +1,11 @@
++# GS — Звук
++
++Эпик: [#19 Звуковая составляющая приложения](https://github.com/TopCollegeTCF/DarkEnergy/issues/19). Входит в G — Игровая составляющая ([#17](https://github.com/TopCollegeTCF/DarkEnergy/issues/17)).
++
++| Задача | Что сделать |
++|---|---|
++| GS1 [#20](https://github.com/TopCollegeTCF/DarkEnergy/issues/20) | `SoundManager` и микшер (заготовка — `SoundManager.ts`) |
++| GS2 [#21](https://github.com/TopCollegeTCF/DarkEnergy/issues/21) | Звуки игровых событий |
++| GS3 [#22](https://github.com/TopCollegeTCF/DarkEnergy/issues/22) | Музыка и фоновые звуки |
++
++Сами аудиофайлы — в `public/assets/` (крупные — в [DarkEnergyAssets](../../../AssetsLink.md)).
+diff --git a/src/audio/SoundManager.ts b/src/game/audio/SoundManager.ts
+similarity index 100%
+rename from src/audio/SoundManager.ts
+rename to src/game/audio/SoundManager.ts
+diff --git a/src/game/levels/README.md b/src/game/levels/README.md
+new file mode 100644
+index 0000000..320dec6
+--- /dev/null
++++ b/src/game/levels/README.md
+@@ -0,0 +1,11 @@
++# GL — Уровни
++
++Эпик: [#18 Придумывание/проектирование/выстраивание игровых уровней](https://github.com/TopCollegeTCF/DarkEnergy/issues/18). Входит в G — Игровая составляющая ([#17](https://github.com/TopCollegeTCF/DarkEnergy/issues/17)).
++
++| Файл / папка | Что внутри | Задача |
++|---|---|---|
++| `schema.ts` | Zod-схема уровня, из неё же берут тип игра и редактор | GL1 |
++| `loader.ts` | Чтение и проверка JSON-уровней | GL1 |
++| `data/*.json` | Сами уровни. Новый уровень — новый файл здесь | GL2 |
++
++Тест схемы — `tests/game/levels/schema.test.ts`.
+diff --git a/src/levels/data/level-01.json b/src/game/levels/data/level-01.json
+similarity index 100%
+rename from src/levels/data/level-01.json
+rename to src/game/levels/data/level-01.json
+diff --git a/src/levels/loader.ts b/src/game/levels/loader.ts
+similarity index 100%
+rename from src/levels/loader.ts
+rename to src/game/levels/loader.ts
+diff --git a/src/levels/schema.ts b/src/game/levels/schema.ts
+similarity index 100%
+rename from src/levels/schema.ts
+rename to src/game/levels/schema.ts
+diff --git a/src/gameplay/powerups/README.md b/src/gameplay/powerups/README.md
+deleted file mode 100644
+index f963560..0000000
+--- a/src/gameplay/powerups/README.md
++++ /dev/null
+@@ -1,5 +0,0 @@
+-# Пауэр-апы (A2)
+-
+-Типы описаны в `src/levels/schema.ts` (`POWER_UP_TYPES`), эффекты — в `src/state/CloneState.ts`, размножение — в `src/entities/CloneGroup.ts`.
+-
+-Спринт 2: турели, лазеры, огнемёты и полный набор апов; эффекты sticky/bouncy дают иммунитет к пилам, но не к раздавливанию.
+diff --git a/src/main.ts b/src/main.ts
+index 81e6dd4..d85baa3 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -1,4 +1,4 @@
+ import Phaser from 'phaser';
+-import { GAME_CONFIG } from './game/config';
++import { GAME_CONFIG } from './app/config';
+ 
+ new Phaser.Game(GAME_CONFIG);
+diff --git a/tests/core/Determinism.test.ts b/tests/backend/engine/Determinism.test.ts
+similarity index 92%
+rename from tests/core/Determinism.test.ts
+rename to tests/backend/engine/Determinism.test.ts
+index ed2a83f..a14302c 100644
+--- a/tests/core/Determinism.test.ts
++++ b/tests/backend/engine/Determinism.test.ts
+@@ -1,6 +1,6 @@
+ import { describe, expect, it } from 'vitest';
+-import { ReplayRecorder } from '../../src/core/Replay';
+-import { Rng } from '../../src/core/Rng';
++import { ReplayRecorder } from '../../../src/backend/engine/core/Replay';
++import { Rng } from '../../../src/backend/engine/core/Rng';
+ 
+ describe('Rng', () => {
+   it('даёт одинаковую последовательность для одного seed', () => {
+diff --git a/tests/core/PhaseMachine.test.ts b/tests/backend/engine/PhaseMachine.test.ts
+similarity index 93%
+rename from tests/core/PhaseMachine.test.ts
+rename to tests/backend/engine/PhaseMachine.test.ts
+index 1b03795..8e2aa08 100644
+--- a/tests/core/PhaseMachine.test.ts
++++ b/tests/backend/engine/PhaseMachine.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it, vi } from 'vitest';
+-import { PhaseMachine } from '../../src/core/PhaseMachine';
++import { PhaseMachine } from '../../../src/backend/engine/core/PhaseMachine';
+ 
+ describe('PhaseMachine', () => {
+   it('стартует в заданной фазе', () => {
+diff --git a/tests/core/PhysicsClock.test.ts b/tests/backend/engine/PhysicsClock.test.ts
+similarity index 96%
+rename from tests/core/PhysicsClock.test.ts
+rename to tests/backend/engine/PhysicsClock.test.ts
+index 321f4dc..2e507d5 100644
+--- a/tests/core/PhysicsClock.test.ts
++++ b/tests/backend/engine/PhysicsClock.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it, vi } from 'vitest';
+-import { FIXED_STEP_MS, MAX_STEPS_PER_FRAME, PhysicsClock } from '../../src/core/PhysicsClock';
++import { FIXED_STEP_MS, MAX_STEPS_PER_FRAME, PhysicsClock } from '../../../src/backend/engine/core/PhysicsClock';
+ 
+ describe('PhysicsClock', () => {
+   it('делает один шаг на один фиксированный интервал', () => {
+diff --git a/tests/levels/schema.test.ts b/tests/game/levels/schema.test.ts
+similarity index 80%
+rename from tests/levels/schema.test.ts
+rename to tests/game/levels/schema.test.ts
+index 7057bbf..9a9d1ef 100644
+--- a/tests/levels/schema.test.ts
++++ b/tests/game/levels/schema.test.ts
+@@ -1,6 +1,6 @@
+ import { describe, expect, it } from 'vitest';
+-import level01 from '../../src/levels/data/level-01.json';
+-import { LevelSchema } from '../../src/levels/schema';
++import level01 from '../../../src/game/levels/data/level-01.json';
++import { LevelSchema } from '../../../src/game/levels/schema';
+ 
+ describe('схема уровня', () => {
+   it('принимает демо-уровень', () => {
+-- 
+2.43.0
+
