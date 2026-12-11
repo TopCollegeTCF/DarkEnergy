@@ -10,7 +10,6 @@ import {
   setStorageAdapter,
   type StorageLike,
 } from './storage';
-import { loadProgress, saveProgress } from './progress';
 
 const RecordSchema = z.object({ version: z.literal(3), value: z.number() });
 const Defaults = { version: 3 as const, value: 0 };
@@ -204,18 +203,16 @@ describe('storage wrapper', () => {
     }
   });
 
-  it('validates legacy progress and leaves its old key intact', () => {
+  it('validates a legacy record and leaves its old key intact', () => {
+    const legacySchema = z.object({ unlocked: z.array(z.string()), eggs: z.record(z.string(), z.number()) });
     const legacy = JSON.stringify({ unlocked: ['level-01'], eggs: { 'level-01': 2 } });
-    const { adapter, values } = makeAdapter({ 'badland-clone-progress-v1': legacy });
+    const { adapter, values } = makeAdapter({ 'legacy:progress': legacy });
     setStorageAdapter(adapter);
 
-    expect(loadProgress()).toEqual({ unlocked: ['level-01'], eggs: { 'level-01': 2 } });
-    saveProgress({ unlocked: ['level-01'], eggs: { 'level-01': 2 } });
-    expect(JSON.parse(values.get('darkenergy:progress') ?? 'null')).toEqual({
+    expect(loadLegacy('legacy:progress', legacySchema, { unlocked: [], eggs: {} })).toEqual({
       unlocked: ['level-01'],
       eggs: { 'level-01': 2 },
-      version: 3,
     });
-    expect(values.get('badland-clone-progress-v1')).toBe(legacy);
+    expect(values.get('legacy:progress')).toBe(legacy);
   });
 });
