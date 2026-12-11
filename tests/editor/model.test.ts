@@ -3,7 +3,7 @@ import {
   addObject, boxOf, createEmptyLevel, duplicateObject, hitResizeHandle, hitTest, History, moveTo,
   removeObject, resizeFromCorner, snap,
 } from '../../editor/src/model';
-import { LevelSchema } from '../../src/levels/schema';
+import { LevelSchema } from '../../src/game/levels/schema';
 
 describe('модель редактора', () => {
   it('новый уровень проходит схему игры', () => {

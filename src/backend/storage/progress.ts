@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LEVEL_IDS } from '../../levels/loader';
+import { LEVEL_IDS } from '../../game/levels/loader';
 import {
   getStorageStatus,
   hasStorageKey,

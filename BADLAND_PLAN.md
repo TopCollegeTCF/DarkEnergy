@@ -28,7 +28,7 @@
 |---|---|---|
 | Рендер | PixiJS v8 (WebGL2) | Быстрый батчинг спрайтов, фильтры на GLSL для силуэтов, тумана и пост-обработки |
 | Физика | Rapier2D WASM (детерминированная сборка) | Производительность на больших уровнях и мобильных, сенсоры, группы столкновений, одинаковый результат для replay |
-| Свой слой | `src/core` | Фиксированный шаг 60 Гц + интерполяция, камера, слои, пул, события, сцены, ввод, сохранения |
+| Свой слой | `src/backend/engine/core` | Фиксированный шаг 60 Гц + интерполяция, камера, слои, пул, события, сцены, ввод, сохранения |
 | Язык | TypeScript strict | Единые типы уровней и состояний при параллельной работе 6 человек |
 | Сборка | Vite | Быстрый HMR, горячая перезагрузка уровней, простой деплой статики |
 | Редактор | Отдельное web-приложение `editor/` на TS | Та же схема уровней, экспорт JSON, запись в проект и hot reload в игре |
@@ -47,19 +47,16 @@
 
 ```
 src/
-  core/        движок: GameLoop, Renderer (Pixi), PhysicsWorld (Rapier), Camera, Layers,
-               фильтры, Pool, Events, Input, SceneManager, SaveStore, FlapController
-  entities/    Clony, CloneGroup — клон и стая
-  state/       CloneState — единый набор эффектов на стаю
-  gameplay/    powerups/, hazards/, portals/, objectives/
-  levels/      schema.ts, loader.ts, data/*.json
-  art/         palette.ts, textures.ts, parallax (в GameScene)
-  audio/       SoundManager
-  meta/        progress (localStorage)
-  scenes/      BootScene, GameScene, HUDScene
-editor/        редактор уровней (отдельное приложение, npm run editor)
-tools/vite/    плагины: hot reload уровней, запись JSON из редактора
-tests/         vitest + playwright
+  app/                 конфигурация и константы
+  backend/engine/      PixiJS, Rapier, ввод, сцены, клоны и игровая логика
+  backend/storage/     прогресс и настройки
+  frontend/ui/         HUD, меню и экраны
+  game/levels/         схема, загрузчик и JSON-уровни
+  game/animations/     палитры, текстуры, анимации и эффекты
+  game/audio/          звук
+editor/                отдельный редактор уровней
+tools/vite/            горячая перезагрузка уровней и запись из редактора
+tests/                 тесты по областям
 ```
 
 Ключевое решение: **единый `CloneState`** (size, speed, sticky, bouncy, timeScale, roll, isCube) хранится в `CloneGroup`, а не в каждом клоне. Так комбинации эффектов не расходятся между клонами стаи.

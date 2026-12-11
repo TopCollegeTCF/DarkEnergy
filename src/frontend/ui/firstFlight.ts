@@ -9,3 +9,7 @@ const CUE_WINDOWS: ReadonlyArray<readonly [number, number, FirstFlightCue]> = [
 export function firstFlightCue(x: number): FirstFlightCue | undefined {
   return CUE_WINDOWS.find(([start, end]) => x >= start && x < end)?.[2];
 }
+
+export function approachingFirstBonus(x: number, bonusX: number | undefined): boolean {
+  return bonusX !== undefined && x >= bonusX - 220 && x <= bonusX + 45;
+}

@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 from PIL import Image
 
-OUT = Path(__file__).resolve().parents[1] / "src/art/eclipse-route"
+OUT = Path(__file__).resolve().parents[1] / "src/game/animations/eclipse-route"
 SCALE = 1.125
 HEIGHT = 540
 SKY = "06_background/eclipse-sky-v1.png"

@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 /** Import the three new Tigrib maps into the active Rapier/editor format. Leave our first level alone. */
 for (const id of ['level-02', 'level-03', 'level-04']) {
-  const raw = JSON.parse(await readFile(new URL(`../tests/levels/data/${id}.json`, import.meta.url), 'utf8'));
+  const raw = JSON.parse(await readFile(new URL(`../tests/game/levels/data/${id}.json`, import.meta.url), 'utf8'));
   if (raw.id !== id || raw.portal.length !== 1) throw Error(`Invalid route: ${id}`);
   const platform = ({ points }) => {
     const xs = points.map(p => p.x), ys = points.map(p => p.y);
@@ -25,5 +25,5 @@ for (const id of ['level-02', 'level-03', 'level-04']) {
     eggs: raw.objects.filter(o => o.type === 'egg').map(({id,label,x,y}) => ({id,label,x,y})),
     decorations: raw.foreground,
   };
-  await writeFile(new URL(`../src/levels/data/${id}.json`, import.meta.url), JSON.stringify(output, null, 2) + '\n');
+  await writeFile(new URL(`../src/game/levels/data/${id}.json`, import.meta.url), JSON.stringify(output, null, 2) + '\n');
 }

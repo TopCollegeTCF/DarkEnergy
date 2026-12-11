@@ -4,7 +4,7 @@ import { levelHotReload } from './tools/vite/levels';
 export default defineConfig({
   base: './',
   server: { port: 5173 },
-  plugins: [levelHotReload('src/levels/data')],
+  plugins: [levelHotReload('src/game/levels/data')],
   build: {
     target: 'es2022',
     // Меню также должно работать в однофайловой офлайн-сборке.

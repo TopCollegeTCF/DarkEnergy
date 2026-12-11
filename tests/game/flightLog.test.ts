@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { recordFlight, type FlightRecord } from '../../src/frontend/ui/flightLog';
-import type { RunSummary } from '../../src/core/Events';
+import type { RunSummary } from '../../src/backend/engine/core/Events';
 
 const run: RunSummary = {
   levelId: 'level-01', won: true, elapsedMs: 42_000, eggs: 2, eggsTotal: 4, collectedEggIds: ['egg-1', 'egg-3'], deaths: 0, survivors: 1,

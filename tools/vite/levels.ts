@@ -16,7 +16,7 @@ function comparablePath(path: string): string {
 }
 
 /**
- * Горячая перезагрузка уровней в игре: при изменении src/levels/data/*.json
+ * Горячая перезагрузка уровней в игре: при изменении src/game/levels/data/*.json
  * вместо полной перезагрузки страницы клиенту уходит событие
  * `darkenergy:level` с новым JSON; GameScene перезапускает уровень.
  */
@@ -62,7 +62,7 @@ function send(res: ServerResponse, status: number, payload: unknown): void {
 /**
  * REST для редактора уровней (только dev-сервер, только localhost):
  *   GET  /__levels        → [{ id, data }]
- *   PUT  /__levels/<id>   ← JSON уровня, пишет src/levels/data/<id>.json
+ *   PUT  /__levels/<id>   ← JSON уровня, пишет src/game/levels/data/<id>.json
  * Запущенная игра подхватит файл через levelHotReload.
  */
 export function levelStore(levelsDir: string): Plugin {

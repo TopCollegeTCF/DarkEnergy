@@ -1,6 +1,7 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, writeFile } from 'node:fs/promises';
 
-const dist = new URL('../dist/', import.meta.url);
+const editor = process.argv.includes('--editor');
+const dist = new URL(editor ? '../dist-editor/' : '../dist/', import.meta.url);
 const document = await readFile(new URL('index.html', dist), 'utf8');
 const jsTag = /<script type="module" crossorigin src="(\.\/assets\/[^"]+\.js)"><\/script>/;
 const cssTag = /<link rel="stylesheet" crossorigin href="(\.\/assets\/[^"]+\.css)">/;
@@ -48,6 +49,8 @@ const offline = document
   .replace('<!doctype html>', () => '<!doctype html>\n<!--\n' + safeNotices + '\n-->')
   .replace(jsTag, () => '<script type="module">\n' + js.replace(/<\/script/gi, '<\\/script') + '\n</script>')
   .replace(cssTag, () => '<style>\n' + css.replace(/<\/style/gi, '<\\/style') + '\n</style>');
-const location = new URL('DarkEnergy.html', dist);
+const outputName = editor ? 'DarkEnergy-Editor.html' : 'DarkEnergy.html';
+const location = new URL(outputName, dist);
 await writeFile(location, offline);
-console.log('Готово: dist/DarkEnergy.html');
+if (editor) await copyFile(new URL('../dist/DarkEnergy.html', import.meta.url), new URL('DarkEnergy.html', dist));
+console.log(`Готово: ${editor ? 'dist-editor' : 'dist'}/${outputName}`);
