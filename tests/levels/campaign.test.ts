@@ -13,7 +13,7 @@ describe('two-level campaign', () => {
 
   it('registers a distinct route, three distinct optional eggs and a clear portal approach', () => {
     const level = loadLevel('level-02');
-    expect(level.name).toBe('Турбинный каньон');
+    expect(level.name).toBe('Город затмения');
     expect(level.width).toBeGreaterThan(loadLevel('level-01').width);
     expect(level.eggs).toHaveLength(3);
     expect(new Set(level.eggs.map((egg) => egg.id)).size).toBe(3);

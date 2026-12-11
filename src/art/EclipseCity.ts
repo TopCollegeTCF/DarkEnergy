@@ -1,6 +1,4 @@
-import type Phaser from 'phaser';
 import layout from './eclipse/layout.json';
-import type { Level } from '../levels/schema';
 
 const files = import.meta.glob<string>('./eclipse/*.webp', {
   eager: true, import: 'default', query: '?inline',
@@ -115,38 +113,5 @@ export class EclipseCity {
   destroy(): void {
     this.disposed = true;
     this.sprites.clear();
-  }
-}
-
-const nPanel = 9;
-const UNIT_SCALE = 1 / layout.panelPixelsPerUnit;
-const panelKey = (i: number) => 'eclipse-panel-' + i;
-export function preloadEclipsePanels(scene: Phaser.Scene): void {
-  for (let i = 1; i <= nPanel; i++) scene.load.image(panelKey(i), asset('panel-' + i));
-  scene.load.image('eclipse-foundation', asset('foundation'));
-}
-
-export function paintEclipsePanels(scene: Phaser.Scene, platforms: Level['platforms']): void {
-  const block = scene.add.graphics().setDepth(-4);
-  const edge = scene.add.graphics().setDepth(-2);
-  for (const [i, p] of platforms.entries()) {
-    const x = p.x - p.width / 2;
-    const y = p.y - p.height / 2;
-    const w = p.width;
-    const h = p.height;
-    block.fillStyle(0x251e30, 1).fillRect(x, y, w, h);
-    if (i === 0) {
-      // The foundation texture fades underneath the real ledge, while the top
-      // remains continuous and unambiguous during play.
-      scene.add.tileSprite(x, y + 4, w, h - 4, 'eclipse-foundation')
-        .setOrigin(0, 0).setDepth(-3).setTileScale(UNIT_SCALE, UNIT_SCALE).setAlpha(.86);
-    } else if (i <= nPanel) {
-      const panel = scene.add.image(p.x, p.y, panelKey(i)).setDepth(-3);
-      const scale = Math.min(UNIT_SCALE, (w - 2) / panel.width, (h - 4) / panel.height);
-      panel.setScale(scale).setAlpha(.90);
-    }
-    edge.fillStyle(0x241d2d, .78).fillRect(x, y + 1, w, 4);
-    edge.lineStyle(1.3, 0x9b7cb2, .70).lineBetween(x, y + 1, x + w, y + 1);
-    edge.lineStyle(1, 0x8e6e9a, .37).lineBetween(x, y + h - 1, x + w, y + h - 1);
   }
 }

@@ -39,6 +39,7 @@ export class LevelRuntime {
     private readonly scene: Phaser.Scene,
     readonly level: Level,
     private readonly palette: Palette,
+    private readonly renderStockTerrain = true,
   ) {
     this.scene.matter.world.setBounds(0, 0, level.width, level.height);
     this.drawPlatforms();
@@ -119,6 +120,7 @@ export class LevelRuntime {
         }),
       );
 
+      if (!this.renderStockTerrain) continue;
       const g = this.track(this.scene.add.graphics().setDepth(-5));
       g.fillStyle(this.palette.ground, 1);
       g.fillRect(
@@ -211,13 +213,19 @@ export class LevelRuntime {
 
   private createPortal(): void {
     this.addBody(
-      this.scene.matter.add.rectangle(this.level.portal.x, this.level.portal.y, 44, 60, {
+      this.scene.matter.add.rectangle(this.level.portal.x, this.level.portal.y,
+        this.level.portal.width ?? 44, this.level.portal.height ?? 60, {
         isStatic: true,
         isSensor: true,
         label: PORTAL_LABEL,
         collisionFilter: SENSOR_FILTER,
       }),
     );
-    this.track(this.scene.add.image(this.level.portal.x, this.level.portal.y, TEXTURES.portal).setDepth(4));
+    if (this.renderStockTerrain) {
+      const portal = this.track(this.scene.add.image(this.level.portal.x, this.level.portal.y, TEXTURES.portal).setDepth(4));
+      if (this.level.portal.width && this.level.portal.height) {
+        portal.setDisplaySize(this.level.portal.width, this.level.portal.height);
+      }
+    }
   }
 }

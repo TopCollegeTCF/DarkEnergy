@@ -96,47 +96,7 @@ front = band('front',4370,[
  (27,2830,563,454,.95),(45,3270,558,215,.95),(17,3500,555,108,.9),
  (24,3725,555,151,.96),(60,4199,555,330,.94)
 ], max_height=270, quality=84)
-# Panels have exact in-game pixel dimensions at a fixed density. Source art
-# is uniformly scaled, then clipped to the ledge bounds (never squeezed).
-PD = 2
-panels=[(67,294,232,.48),(104,350,116,.15),(73,252,190,.48),(82,108,242,.50),
-        (142,292,292,.47),(127,298,68,.17),(77,284,178,.27),(69,158,135,.38),
-        (102,178,24,.10)]
-stone=load(99)
-stone_size=min(stone.width,stone.height)*.43
-stone_left=round(stone.width*.48-stone_size/2)
-stone_top=round(stone.height*.69-stone_size/2)
-stone=stone.crop((stone_left,stone_top,stone_left+round(stone_size),stone_top+round(stone_size)))
-stone=uniform_resize(stone, (112*PD)/stone.width)
-stone.putalpha(stone.getchannel('A').point(lambda a: round(a*.36)))
-mirrored_stone=stone.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-for k,(i,w,h,top) in enumerate(panels,1):
-    im=load(i)
-    tw,th=(w-2)*PD,(h-4)*PD
-    im=uniform_resize(im,max(tw/im.width,th/im.height))
-    x,y=(im.width-tw)//2,round((im.height-th)*top)
-    block=Image.new('RGBA',(tw,th),(26,21,34,255))
-    for j,left in enumerate(range(0,tw,stone.width)):
-        for t,upper in enumerate(range(0,th,stone.height)):
-            block.alpha_composite(stone if (j+t)%2==0 else mirrored_stone,(left,upper))
-    block.alpha_composite(im.crop((x,y,x+tw,y+th)))
-    store(block,'panel-'+str(k),90)
-
-# Assemble and mirror a strip of small rock forms at their natural proportions.
-# The resulting tile repeats horizontally, without stretching one rock across
-# hundreds of game units.
-tile=Image.new('RGBA',(245*PD,40*PD))
-for i,x,w,alpha in ((99,25,120,.72),(93,110,136,.87),(99,202,130,.86)):
-    im=load(i)
-    im=uniform_resize(im,w*PD/im.width)
-    im.putalpha(im.getchannel('A').point(lambda a:round(a*alpha)))
-    tile.alpha_composite(im,(x*PD-im.width//2,40*PD-im.height+3))
-mirrored=Image.new('RGBA',(tile.width*2,tile.height))
-mirrored.alpha_composite(tile,(0,0))
-mirrored.alpha_composite(tile.transpose(Image.Transpose.FLIP_LEFT_RIGHT),(tile.width,0))
-store(mirrored,'foundation',88)
-
 def entries(rows):
     return [{"sprite":rec["source"],"sha256":rec["sha256"]} for _,rec in sorted(rows.items())]
-(out/'layout.json').write_text(json.dumps({"bands":[blue,purple,mid,near,front],"panelPixelsPerUnit":PD,"provenance":entries(used)},ensure_ascii=False,indent=2)+'\n')
+(out/'layout.json').write_text(json.dumps({"bands":[blue,purple,mid,near,front],"provenance":entries(used)},ensure_ascii=False,indent=2)+'\n')
 print(f'{len(used)} original assets selected, {sum(f.stat().st_size for f in out.iterdir()):,} bytes packed')

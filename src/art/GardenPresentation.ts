@@ -6,7 +6,7 @@ import {
 import type { Level } from '../levels/schema';
 import type { CameraMotion } from './ForestAtmosphere';
 import { GlassSurface } from './GlassDuo';
-import { paintEclipsePanels } from './EclipseCity';
+import { drawEclipseRoute } from './EclipseRoute';
 import { drawGardenDecks, makeGardenPortalGlow, drawTurbineHazardMarkers } from './GardenStructures';
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -35,10 +35,13 @@ export class GardenPresentation {
     this.ctx = ctx;
     this.satellite = new GlassSurface(scene.textures, 'satellite');
     const eclipseCity = level.id === 'level-02';
-    if (eclipseCity) paintEclipsePanels(scene, level.platforms);
-    else drawGardenDecks(scene, level.platforms);
-    makeGardenPortalGlow(scene, level.portal, false);
-    if (eclipseCity) drawTurbineHazardMarkers(scene, level.hazards);
+    if (eclipseCity) {
+      drawEclipseRoute(scene, level);
+      drawTurbineHazardMarkers(scene, level.hazards);
+    } else {
+      drawGardenDecks(scene, level.platforms);
+      makeGardenPortalGlow(scene, level.portal, false);
+    }
     scene.game.events.on(Phaser.Core.Events.POST_RENDER, this.paint, this);
   }
 

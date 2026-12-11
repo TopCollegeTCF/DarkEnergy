@@ -72,7 +72,10 @@ export const LevelSchema = z.object({
   width: z.number().positive(),
   height: z.number().positive(),
   spawn: Vec2Schema,
-  portal: Vec2Schema,
+  portal: Vec2Schema.extend({
+    width: z.number().positive().optional(),
+    height: z.number().positive().optional(),
+  }),
   platforms: z.array(PlatformSchema),
   hazards: z.array(HazardSchema),
   powerups: z.array(PowerUpSchema),

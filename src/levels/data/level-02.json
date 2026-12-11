@@ -1,41 +1,240 @@
 {
   "id": "level-02",
-  "name": "Турбинный каньон",
+  "name": "Город затмения",
   "theme": "dusk",
-  "width": 3920,
+  "width": 4520,
   "height": 540,
-  "spawn": { "x": 122, "y": 206 },
-  "portal": { "x": 3755, "y": 374 },
+  "spawn": {
+    "x": 120,
+    "y": 284
+  },
+  "portal": {
+    "x": 4280,
+    "y": 333,
+    "width": 112,
+    "height": 146
+  },
   "platforms": [
-    { "type": "platform", "x": 1960, "y": 518, "width": 3920, "height": 44 },
-    { "type": "platform", "x": 720, "y": 116, "width": 294, "height": 232 },
-    { "type": "platform", "x": 751, "y": 430, "width": 350, "height": 116 },
-    { "type": "platform", "x": 1500, "y": 405, "width": 252, "height": 190 },
-    { "type": "platform", "x": 1644, "y": 379, "width": 108, "height": 242 },
-    { "type": "platform", "x": 2203, "y": 146, "width": 292, "height": 292 },
-    { "type": "platform", "x": 2275, "y": 468, "width": 298, "height": 68 },
-    { "type": "platform", "x": 2980, "y": 408, "width": 284, "height": 178 },
-    { "type": "platform", "x": 3069, "y": 428, "width": 158, "height": 135 },
-    { "type": "platform", "x": 3575, "y": 448, "width": 178, "height": 24 }
+    {
+      "type": "platform",
+      "x": 517.5,
+      "y": 517.0,
+      "width": 1035,
+      "height": 70
+    },
+    {
+      "type": "platform",
+      "x": 1387.5,
+      "y": 519.5,
+      "width": 705,
+      "height": 65
+    },
+    {
+      "type": "platform",
+      "x": 2446.5,
+      "y": 515.0,
+      "width": 601,
+      "height": 74
+    },
+    {
+      "type": "platform",
+      "x": 4005.0,
+      "y": 503.5,
+      "width": 1030,
+      "height": 105
+    },
+    {
+      "type": "platform",
+      "x": 648.0,
+      "y": 458.0,
+      "width": 336,
+      "height": 48
+    },
+    {
+      "type": "platform",
+      "x": 1162.5,
+      "y": 194.5,
+      "width": 575,
+      "height": 35
+    },
+    {
+      "type": "platform",
+      "x": 1250.5,
+      "y": 433.5,
+      "width": 451,
+      "height": 25
+    },
+    {
+      "type": "platform",
+      "x": 1789.0,
+      "y": 229.0,
+      "width": 438,
+      "height": 36
+    },
+    {
+      "type": "platform",
+      "x": 1943.0,
+      "y": 472.0,
+      "width": 406,
+      "height": 160
+    },
+    {
+      "type": "platform",
+      "x": 2432.5,
+      "y": 175.0,
+      "width": 345,
+      "height": 56
+    },
+    {
+      "type": "platform",
+      "x": 2380.5,
+      "y": 395.0,
+      "width": 191,
+      "height": 26
+    },
+    {
+      "type": "platform",
+      "x": 2658.5,
+      "y": 488.0,
+      "width": 177,
+      "height": 132
+    },
+    {
+      "type": "platform",
+      "x": 2905.5,
+      "y": 421.0,
+      "width": 195,
+      "height": 30
+    },
+    {
+      "type": "platform",
+      "x": 3130.5,
+      "y": 381.5,
+      "width": 151,
+      "height": 29
+    },
+    {
+      "type": "platform",
+      "x": 3315.5,
+      "y": 334.5,
+      "width": 135,
+      "height": 29
+    },
+    {
+      "type": "platform",
+      "x": 3192.5,
+      "y": 494.5,
+      "width": 241,
+      "height": 27
+    },
+    {
+      "type": "platform",
+      "x": 3667.5,
+      "y": 122.5,
+      "width": 295,
+      "height": 245
+    },
+    {
+      "type": "platform",
+      "x": 4201.5,
+      "y": 441.0,
+      "width": 637,
+      "height": 34
+    },
+    {
+      "type": "platform",
+      "x": 4056,
+      "y": 222.5,
+      "width": 140,
+      "height": 31
+    }
   ],
   "hazards": [
-    { "type": "spike", "x": 980, "y": 482, "width": 100, "height": 29 },
-    { "type": "saw", "x": 1334, "y": 355, "width": 48, "height": 48 },
-    { "type": "saw", "x": 1667, "y": 116, "width": 48, "height": 48 },
-    { "type": "mine", "x": 1885, "y": 448, "width": 32, "height": 32 },
-    { "type": "spike", "x": 2545, "y": 484, "width": 76, "height": 24 },
-    { "type": "saw", "x": 2580, "y": 435, "width": 52, "height": 52 },
-    { "type": "saw", "x": 2990, "y": 104, "width": 46, "height": 46 },
-    { "type": "mine", "x": 3320, "y": 449, "width": 32, "height": 32 }
+    {
+      "type": "spike",
+      "x": 1499,
+      "y": 476,
+      "width": 42,
+      "height": 22
+    },
+    {
+      "type": "saw",
+      "x": 2056,
+      "y": 134,
+      "width": 46,
+      "height": 46
+    },
+    {
+      "type": "mine",
+      "x": 2205,
+      "y": 450,
+      "width": 34,
+      "height": 34
+    },
+    {
+      "type": "saw",
+      "x": 2559,
+      "y": 328,
+      "width": 46,
+      "height": 46
+    },
+    {
+      "type": "mine",
+      "x": 3018,
+      "y": 481,
+      "width": 30,
+      "height": 30
+    },
+    {
+      "type": "saw",
+      "x": 3453,
+      "y": 172,
+      "width": 44,
+      "height": 44
+    },
+    {
+      "type": "spike",
+      "x": 3767,
+      "y": 439,
+      "width": 68,
+      "height": 24
+    }
   ],
   "powerups": [
-    { "type": "duplicate", "x": 978, "y": 316 },
-    { "type": "size-down", "x": 1830, "y": 180 },
-    { "type": "speed-down", "x": 2472, "y": 348 }
+    {
+      "type": "duplicate",
+      "x": 1530,
+      "y": 304
+    },
+    {
+      "type": "size-down",
+      "x": 1942,
+      "y": 302
+    },
+    {
+      "type": "speed-down",
+      "x": 2700,
+      "y": 306
+    }
   ],
   "eggs": [
-    { "id": "egg-1", "label": "Под первым шлюзом", "x": 765, "y": 315 },
-    { "id": "egg-2", "label": "Над горячим трубопроводом", "x": 1540, "y": 179 },
-    { "id": "egg-3", "label": "В конце каньона", "x": 3450, "y": 268 }
+    {
+      "id": "egg-1",
+      "label": "На поросшей террасе",
+      "x": 675,
+      "y": 370
+    },
+    {
+      "id": "egg-2",
+      "label": "На крыше насосной",
+      "x": 1790,
+      "y": 130
+    },
+    {
+      "id": "egg-3",
+      "label": "Под обломками виадука",
+      "x": 3205,
+      "y": 434
+    }
   ]
 }

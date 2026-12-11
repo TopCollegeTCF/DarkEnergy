@@ -26,7 +26,6 @@
       "width": 4370
     }
   ],
-  "panelPixelsPerUnit": 2,
   "provenance": [
     {
       "sprite": "01_foreground/gears/gear-round-base.png",
@@ -113,10 +112,6 @@
       "sha256": "aa8f8d3501f8715c55560e720fd94c761cda254406bd11f6fdfda40cb34fb7a7"
     },
     {
-      "sprite": "02_near-midground/buildings-ruins/buildings-ruins_4677_010-redrawn.png",
-      "sha256": "463f4266b808bc23c2f38006a561f76027b9436338a736dc3687bbcb06233eb2"
-    },
-    {
       "sprite": "02_near-midground/buildings-ruins/buildings-ruins_4677_011-redrawn.png",
       "sha256": "4e0ff935f97c5dabd20282ca238a630c8bb1f24057cd2b93c43e725476c54d55"
     },
@@ -137,10 +132,6 @@
       "sha256": "64a3e8f3ca28fa9f2f1b71d858572ba68e26ea69c773b0d8439dec5bcafee320"
     },
     {
-      "sprite": "02_near-midground/buildings-ruins/buildings-ruins_4677_034-redrawn.png",
-      "sha256": "618755e8ce1754db3e780f3e90c405a1b933dca7ce9f1ea0c8d566d8fda9514b"
-    },
-    {
       "sprite": "02_near-midground/props-machinery/props-machinery_4677_029-redrawn.png",
       "sha256": "ac3820481a123c43e04caaf73cb9f9ffd1f5d8067eeddee64708f315a7a3010f"
     },
@@ -159,14 +150,6 @@
     {
       "sprite": "02_near-midground/rocks-rubble/rocks-rubble_4677_059-redrawn.png",
       "sha256": "b339b21a929d4c0e903f4e6dda3bc15aabac8a8949a5ceaa40203e48adca0139"
-    },
-    {
-      "sprite": "02_near-midground/terrain-platforms/terrain-platforms_4677_076-redrawn.png",
-      "sha256": "4665f24d0b43214a29338dd298fa9581c9e5d1daeeba5a59caad4eec107ae426"
-    },
-    {
-      "sprite": "02_near-midground/terrain-platforms/terrain-platforms_4677_078-redrawn.png",
-      "sha256": "cd4b76220492122f8533144a44a6e10545aa17efedc9280fd6ed1d8f2608a94a"
     },
     {
       "sprite": "02_near-midground/trees-roots/trees-roots_4677_022-redrawn.png",
@@ -195,10 +178,6 @@
     {
       "sprite": "02_near-midground/vegetation/vegetation_4677_074-redrawn.png",
       "sha256": "919accdfbd29dea5ac5b475e01d2178e67b5540aec02370f9411c09411da9004"
-    },
-    {
-      "sprite": "03_midground/bridges-pipes/bridges-pipes_4679_023-redrawn.png",
-      "sha256": "5208455649006ca36ae6cfb07f31e867be193d3a7eb1b96e065caa67e0ded441"
     },
     {
       "sprite": "03_midground/bridges-pipes/bridges-pipes_4679_027-redrawn.png",

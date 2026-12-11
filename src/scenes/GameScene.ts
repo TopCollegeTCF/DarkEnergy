@@ -64,7 +64,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(canvas ? 'rgba(0,0,0,0)' : palette.sky);
     this.setEnding();
 
-    this.levelRuntime = new LevelRuntime(this, this.level, palette);
+    this.levelRuntime = new LevelRuntime(this, this.level, palette, !(canvas && this.level.id === 'level-02'));
     this.cameraRig = new CameraRig(this, this.level.width, this.level.height);
     this.debug = new DebugOverlay(this);
     if (canvas && glass) this.garden = new GardenPresentation(this, canvas, glass, this.level);
@@ -108,7 +108,8 @@ export class GameScene extends Phaser.Scene {
       this.cameraRig.followCentroid(this.group.centroidX, this.group.centroidY);
 
       const currentLeader = this.group.first;
-      if (currentLeader && currentLeader.y > this.level.height + 120) {
+      if (currentLeader && (currentLeader.y > this.level.height + 120 ||
+          (this.level.id === 'level-02' && currentLeader.x > this.level.width + 28))) {
         this.kill(currentLeader);
       }
       if (this.group.size === 0 && this.phase.set('dying')) {
