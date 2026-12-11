@@ -122,7 +122,7 @@ export class Clony {
     if (body.vy < -PHYSICS.maxSpeedY) body.setVelocityY(-PHYSICS.maxSpeedY);
 
     if (holding && control > 0) {
-      body.applyImpulse(0, this.referenceMass * PHYSICS.holdAccel * this.state.timeScale * dt * control);
+      body.applyImpulse(0, this.referenceMass * PHYSICS.holdAccel * dt * control);
     }
     const pace = this.scrollSpeed * this.state.speed;
     if (this.velocityX < MAX_SPEED_X_PER_STEP * pace && control > 0) {

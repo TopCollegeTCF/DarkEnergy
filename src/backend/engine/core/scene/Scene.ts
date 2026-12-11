@@ -1,5 +1,6 @@
 import type { Container } from 'pixi.js';
 import type { Engine } from '../Engine';
+import type { GameEvents } from '../Events';
 import type { BuiltinLayer } from '../render/Layers';
 import { Scheduler } from '../Scheduler';
 import type { SceneManager } from './SceneManager';
@@ -42,6 +43,10 @@ export class SceneContext {
   /** Зарегистрировать освобождение ресурса (отписка, удаление слоя…). */
   onDispose(dispose: () => void): void {
     this.disposers.push(dispose);
+  }
+
+  listen<K extends keyof GameEvents>(type: K, callback: (data: GameEvents[K]) => void): void {
+    this.onDispose(this.engine.events.on(type, callback));
   }
 
   restart(): void {

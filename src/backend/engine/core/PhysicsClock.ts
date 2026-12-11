@@ -2,6 +2,7 @@ export const FIXED_STEP_MS = 1000 / 60;
 export const FIXED_STEP_S = 1 / 60;
 export const MAX_STEPS_PER_FRAME = 5;
 const MAX_FRAME_DELTA_MS = 100;
+const STEP_EPSILON_MS = 1e-8;
 
 /**
  * Детерминированный фиксированный шаг 60 Гц (Rapier + игровая логика).
@@ -18,9 +19,9 @@ export class PhysicsClock {
     this.accumulator += Math.min(Math.max(deltaMs, 0), MAX_FRAME_DELTA_MS);
     this.stepsLastFrame = 0;
 
-    while (this.accumulator >= FIXED_STEP_MS && this.stepsLastFrame < MAX_STEPS_PER_FRAME) {
+    while (this.accumulator + STEP_EPSILON_MS >= FIXED_STEP_MS && this.stepsLastFrame < MAX_STEPS_PER_FRAME) {
       onStep(this.totalSteps);
-      this.accumulator -= FIXED_STEP_MS;
+      this.accumulator = Math.max(0, this.accumulator - FIXED_STEP_MS);
       this.stepsLastFrame += 1;
       this.totalSteps += 1;
     }

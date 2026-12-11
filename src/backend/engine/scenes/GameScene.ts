@@ -62,6 +62,7 @@ export class GameScene implements Scene {
   private elapsedMs = 0;
   private heldMs = 0;
   private showedHold = false;
+  private reportedGroupSize = -1;
 
   /** Without a selected ID, retain the editor's direct play-test flow. */
   constructor(private readonly selectedLevel?: string) {}
@@ -70,6 +71,8 @@ export class GameScene implements Scene {
     this.ctx = ctx;
     this.engine = ctx.engine;
     const { engine } = ctx;
+    engine.loop.setTimeScale(1);
+    ctx.onDispose(() => engine.loop.setTimeScale(1));
     const renderer = engine.renderer;
     this.step = 0;
     this.finale = undefined;
@@ -123,6 +126,7 @@ export class GameScene implements Scene {
       engine.events.emit('level:reloaded', { levelId: id });
       ctx.restart();
     }));
+    engine.events.emit('level:started', { levelId: this.level.id });
     this.emitHud();
     ctx.scheduler.after(0, () => this.emitHud());
   }
@@ -157,6 +161,8 @@ export class GameScene implements Scene {
     }
     if (this.group.size === 0 && this.phase.set('dying')) {
       this.flap.setEnabled(false);
+      this.engine.loop.setTimeScale(1);
+      this.engine.events.emit('swarm:died', { levelId: this.level.id, deaths: this.group.deaths });
       this.ctx.scheduler.after(this.selectedLevel ? 400 : 540, () => this.endAttempt(false));
     }
     this.step += 1;
@@ -286,16 +292,21 @@ export class GameScene implements Scene {
         const direction = Math.sign(normal.y);
         member.impact(direction, member.incomingY * direction);
       } else if (this.levelRuntime.tryCollectEgg(other)) {
+        this.engine.events.emit('egg:collected', {
+          levelId: this.level.id, count: this.levelRuntime.eggsCollected, total: this.levelRuntime.eggsTotal,
+        });
         this.emitHud();
       } else if (other.label.startsWith(POWERUP_LABEL_PREFIX)) {
         const collected = this.levelRuntime.tryCollectPowerUp(other);
         if (!collected) continue;
         this.group.apply(collected.type);
         const { type, x, y } = collected;
+        if (type === 'time-fast' || type === 'time-slow') this.engine.loop.setTimeScale(this.group.state.timeScale);
         if (type === 'duplicate' || type === 'super-clone' || type === 'size-up' || type === 'size-down') {
           this.powerupRing(x, y, POWERUP_COLORS[type], type === 'size-down');
         }
         this.engine.events.emit('powerup:collected', collected);
+        this.engine.events.emit('powerup:picked', collected);
         this.emitHud();
       }
     }
@@ -363,13 +374,17 @@ export class GameScene implements Scene {
   private finish(): void {
     if (!this.phase.set('complete')) return;
     this.flap.setEnabled(false);
-    this.engine.events.emit('level:complete', {
+    this.engine.loop.setTimeScale(1);
+    const { x, y } = this.level.portal;
+    this.engine.events.emit('portal:entered', { levelId: this.level.id, x, y });
+    const completion = {
       levelId: this.level.id,
       eggs: this.levelRuntime.eggsCollected,
       deaths: this.group.deaths,
-    });
+    };
+    this.engine.events.emit('level:complete', completion);
+    this.engine.events.emit('level:completed', completion);
 
-    const { x, y } = this.level.portal;
     const glow = this.ctx.add('fx', new Graphics());
     glow.position.set(x, y);
     glow.blendMode = 'add';
@@ -450,5 +465,9 @@ export class GameScene implements Scene {
       states: this.activeStates(),
     });
     events.emit('group:changed', { size: this.group.size });
+    if (this.reportedGroupSize !== this.group.size) {
+      this.reportedGroupSize = this.group.size;
+      events.emit('clones:changed', { size: this.group.size });
+    }
   }
 }

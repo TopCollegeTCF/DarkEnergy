@@ -22,15 +22,25 @@ export interface RunSummary {
   elapsedMs: number;
 }
 
+type PowerUpPickup = { type: PowerUpType; x: number; y: number };
+type LevelCompletion = { levelId: string; eggs: number; deaths: number };
+
 export interface GameEvents {
   'run:finished': RunSummary;
   'flight:input': { kind: 'flap' | 'hold' };
   'flight:position': { levelId: string; x: number };
   'hud:update': HudSnapshot;
   'group:changed': { size: number };
+  'clones:changed': { size: number };
   'clone:died': { x: number; y: number };
-  'powerup:collected': { type: PowerUpType; x: number; y: number };
-  'level:complete': { levelId: string; eggs: number; deaths: number };
+  'swarm:died': { levelId: string; deaths: number };
+  'powerup:collected': PowerUpPickup;
+  'powerup:picked': PowerUpPickup;
+  'egg:collected': { levelId: string; count: number; total: number };
+  'portal:entered': { levelId: string; x: number; y: number };
+  'level:started': { levelId: string };
+  'level:complete': LevelCompletion;
+  'level:completed': LevelCompletion;
   'level:reloaded': { levelId: string };
   'phase:changed': { phase: GamePhase; previous: GamePhase };
   /** Кадр для фоновой атмосферы садов (отдельный canvas под Pixi). */

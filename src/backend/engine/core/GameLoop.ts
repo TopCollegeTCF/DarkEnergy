@@ -28,6 +28,7 @@ export class GameLoop {
   private last = 0;
   private elapsed = 0;
   private running = false;
+  private scale = 1;
   private readonly postRender = new Set<() => void>();
 
   constructor(
@@ -43,6 +44,15 @@ export class GameLoop {
 
   get isRunning(): boolean {
     return this.running;
+  }
+
+  get timeScale(): number {
+    return this.scale;
+  }
+
+  setTimeScale(scale: number): void {
+    if (!Number.isFinite(scale) || scale < 0.25 || scale > 2) throw new RangeError('World time scale must be 0.25–2');
+    this.scale = scale;
   }
 
   start(): void {
@@ -66,16 +76,17 @@ export class GameLoop {
   /** Один кадр вручную (тесты, пошаговая отладка). */
   advance(deltaMs: number): void {
     const hooks = this.hooks;
-    this.elapsed += deltaMs;
+    const worldDelta = Math.max(0, Math.min(deltaMs, 100)) * this.scale;
+    this.elapsed += worldDelta;
     const physicsStart = performance.now();
-    this.clock.step(deltaMs, (step) => {
+    this.clock.step(worldDelta, (step) => {
       hooks.beginStep(step);
       hooks.fixedUpdate(FIXED_STEP_MS, step);
       hooks.endStep(step);
     });
     const physicsMs = performance.now() - physicsStart;
 
-    hooks.update(deltaMs, this.clock.interpolation);
+    hooks.update(worldDelta, this.clock.interpolation);
     const renderStart = performance.now();
     hooks.render(this.elapsed / 1000);
     hooks.postRender?.();

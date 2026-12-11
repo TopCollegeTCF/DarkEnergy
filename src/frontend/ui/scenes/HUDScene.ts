@@ -22,10 +22,10 @@ export class HUDScene implements Scene {
     help.position.set(20, VIEW_HEIGHT - 34);
     help.alpha = 0.85;
 
-    ctx.onDispose(ctx.engine.events.on('hud:update', (data) => {
+    ctx.listen('hud:update', (data) => {
       Object.assign(this.hud, data);
       this.render();
-    }));
+    });
     this.render();
   }
 
