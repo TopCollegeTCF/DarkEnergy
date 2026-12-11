@@ -1,53 +1,37 @@
-import Phaser from 'phaser';
-import { getBus, type HudSnapshot } from '../core/Events';
+import { Text, type TextStyleOptions } from 'pixi.js';
+import type { HudSnapshot } from '../core/Events';
+import type { Scene, SceneContext } from '../core/scene/Scene';
 import { VIEW_HEIGHT } from '../game/constants';
 
-export class HUDScene extends Phaser.Scene {
+/** Классический HUD поверх пост-обработки. Обновляется только по событию hud:update. */
+export class HUDScene implements Scene {
   private readonly hud: HudSnapshot = {};
-  private titleText!: Phaser.GameObjects.Text;
-  private statsText!: Phaser.GameObjects.Text;
+  private titleText!: Text;
+  private statsText!: Text;
 
-  constructor() {
-    super('HUD');
-  }
+  create(ctx: SceneContext): void {
+    const style: TextStyleOptions = { fontFamily: 'Arial, sans-serif', fontSize: 18, fill: 0x0b100f };
+    this.titleText = ctx.add('hud', new Text({ text: '', style }));
+    this.titleText.position.set(20, 16);
+    this.statsText = ctx.add('hud', new Text({ text: '', style }));
+    this.statsText.position.set(20, 44);
+    const help = ctx.add('hud', new Text({
+      text: 'Тап/пробел — взмах  ·  Удержание — полёт  ·  Отпускание — падение  ·  F1 — движок',
+      style: { fontFamily: 'Arial, sans-serif', fontSize: 14, fill: 0xeaf1e8 },
+    }));
+    help.position.set(20, VIEW_HEIGHT - 34);
+    help.alpha = 0.85;
 
-  create(): void {
-    const style: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: 'Arial, sans-serif',
-      fontSize: '18px',
-      color: '#0b100f',
-    };
-
-    this.titleText = this.add.text(20, 16, '', style).setDepth(100);
-    this.statsText = this.add.text(20, 44, '', style).setDepth(100);
-    this.add
-      .text(20, VIEW_HEIGHT - 34, 'Тап/пробел — взмах  ·  Удержание — полёт  ·  Отпускание — падение  ·  F1 — движок', {
-        fontFamily: 'Arial, sans-serif',
-        fontSize: '14px',
-        color: '#eaf1e8',
-      })
-      .setAlpha(0.85)
-      .setDepth(100);
-
-    const bus = getBus(this);
-    bus.on('hud:update', this.updateHud, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.detach, this);
-    this.render();
-  }
-
-  private updateHud(data: HudSnapshot): void {
-    Object.assign(this.hud, data);
+    ctx.onDispose(ctx.engine.events.on('hud:update', (data) => {
+      Object.assign(this.hud, data);
+      this.render();
+    }));
     this.render();
   }
 
   private render(): void {
-    this.titleText.setText(this.hud.title ?? 'BADLAND clone');
-    this.statsText.setText(
-      `Клоны: ${this.hud.clones ?? 0}   Яйца: ${this.hud.eggs ?? 0}/${this.hud.eggsTotal ?? 0}   Потери: ${this.hud.deaths ?? 0}`,
-    );
-  }
-
-  private detach(): void {
-    getBus(this).off('hud:update', this.updateHud, this);
+    this.titleText.text = this.hud.title ?? 'BADLAND clone';
+    this.statsText.text =
+      `Клоны: ${this.hud.clones ?? 0}   Яйца: ${this.hud.eggs ?? 0}/${this.hud.eggsTotal ?? 0}   Потери: ${this.hud.deaths ?? 0}`;
   }
 }

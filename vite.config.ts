@@ -1,9 +1,17 @@
 import { defineConfig } from 'vitest/config';
+import { levelHotReload } from './tools/vite/levels';
 
 export default defineConfig({
   base: './',
   server: { port: 5173 },
-  build: { target: 'es2022' },
+  plugins: [levelHotReload('src/levels/data')],
+  build: {
+    target: 'es2022',
+    // Pixi v8 подгружает рендереры динамическим import(); для офлайн-сборки
+    // в один HTML (npm run offline) всё складываем в один модуль.
+    rollupOptions: { output: { inlineDynamicImports: true } },
+    chunkSizeWarningLimit: 4000,
+  },
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],

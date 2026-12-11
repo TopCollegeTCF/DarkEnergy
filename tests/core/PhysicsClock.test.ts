@@ -12,14 +12,25 @@ describe('PhysicsClock', () => {
     expect(clock.steps).toBe(1);
   });
 
-  it('сохраняет остаток между кадрами', () => {
+  it('сохраняет остаток между кадрами и отдаёт его как интерполяцию', () => {
     const clock = new PhysicsClock();
     const onStep = vi.fn();
 
     clock.step(10, onStep);
+    expect(clock.interpolation).toBeCloseTo(10 / FIXED_STEP_MS);
     clock.step(10, onStep);
 
     expect(onStep).toHaveBeenCalledTimes(1);
+    expect(clock.interpolation).toBeCloseTo((20 - FIXED_STEP_MS) / FIXED_STEP_MS);
+  });
+
+  it('нумерует шаги подряд — это время для replay', () => {
+    const clock = new PhysicsClock();
+    const steps: number[] = [];
+    clock.step(FIXED_STEP_MS * 3 + 1, (index) => steps.push(index));
+    clock.step(FIXED_STEP_MS, (index) => steps.push(index));
+    expect(steps).toEqual([0, 1, 2, 3]);
+    expect(clock.stepIndex).toBe(4);
   });
 
   it('ограничивает число шагов на кадр', () => {

@@ -10,14 +10,39 @@ if (!script || !style) throw new Error('Expected one JS entry and a CSS entry in
 
 const read = (part) => readFile(new URL(part, dist), 'utf8');
 const [js, css] = await Promise.all([read(script[1]), read(style[1])]);
-const notices = await Promise.all([
-  ['Phaser', '../node_modules/phaser/LICENSE.md'],
-  ['Zod', '../node_modules/zod/LICENSE'],
-  ['EventEmitter3', '../node_modules/eventemitter3/LICENSE'],
-].map(async ([name, path]) => {
-  const license = await readFile(new URL(path, import.meta.url), 'utf8');
-  return name + '\n' + license;
-}));
+
+// Лицензии пакетов, попадающих в бандл. Rapier (-compat) уже содержит WASM в base64,
+// поэтому офлайн-файл работает без сервера.
+const packages = [
+  'pixi.js',
+  '@dimforge/rapier2d-deterministic-compat',
+  'zod',
+  'eventemitter3',
+  'earcut',
+  'ismobilejs',
+  '@xmldom/xmldom',
+  'parse-svg-path',
+];
+const licenseFiles = ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'license'];
+
+async function notice(name) {
+  const root = new URL(`../node_modules/${name}/`, import.meta.url);
+  for (const file of licenseFiles) {
+    try {
+      return `${name}\n${await readFile(new URL(file, root), 'utf8')}`;
+    } catch {
+      // попробовать следующий вариант имени
+    }
+  }
+  try {
+    const pkg = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
+    return `${name} — ${pkg.license ?? 'см. package.json'}`;
+  } catch {
+    return null;
+  }
+}
+
+const notices = (await Promise.all(packages.map(notice))).filter(Boolean);
 const safeNotices = notices.join('\n\n').replaceAll('-->', '-- >');
 const offline = document
   .replace('<!doctype html>', () => '<!doctype html>\n<!--\n' + safeNotices + '\n-->')

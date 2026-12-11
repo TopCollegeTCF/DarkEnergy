@@ -1,26 +1,31 @@
-import Phaser from 'phaser';
 import { GARDEN_MODE } from '../art/gardenMode';
 import { GLASS_ART, GLASS_URL } from '../art/GlassDuo';
 import { createTextures } from '../art/textures';
-import { GameEventBus } from '../core/Events';
-import { DEFAULT_SEED, Rng } from '../core/Rng';
+import type { Scene, SceneContext } from '../core/scene/Scene';
 
-export class BootScene extends Phaser.Scene {
-  constructor() {
-    super('Boot');
-  }
+async function loadImage(url: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  return image;
+}
 
-  preload(): void {
-    if (GARDEN_MODE) this.load.image(GLASS_ART, GLASS_URL);
-  }
+/** Загрузка ресурсов и запуск игровых сцен. */
+export class BootScene implements Scene {
+  create(ctx: SceneContext): void {
+    const { engine } = ctx;
+    createTextures(engine);
+    const ready = GARDEN_MODE
+      ? loadImage(GLASS_URL).then((image) => { engine.images.set(GLASS_ART, image); })
+      : Promise.resolve();
 
-  create(): void {
-    createTextures(this);
-    this.registry.set('events', new GameEventBus());
-    this.registry.set('rng', new Rng(DEFAULT_SEED));
-
-    // HUD должен быть создан до Game: иначе Game.emitHud() некому слушать.
-    if (!GARDEN_MODE) this.scene.launch('HUD');
-    this.scene.start('Game');
+    void ready.then(() => {
+      // HUD подписывается на hud:update раньше, чем Game отправит первое состояние.
+      if (!GARDEN_MODE) ctx.scenes.start('HUD');
+      ctx.scenes.start('Game');
+      ctx.scenes.stop('Boot');
+    }, (error: unknown) => {
+      console.error('[boot] не удалось загрузить ресурсы', error);
+    });
   }
 }

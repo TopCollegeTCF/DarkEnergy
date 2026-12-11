@@ -1,4 +1,3 @@
-import type Phaser from 'phaser';
 import reference from './glass-duo.png?inline';
 
 export const GLASS_ART = 'uploaded-glass-duo';
@@ -13,7 +12,8 @@ const crop = {
 } as const;
 
 interface Skin { base: HTMLCanvasElement; mask: HTMLCanvasElement }
-const skins = new WeakMap<Phaser.Textures.TextureManager, Partial<Record<Kind, Skin>>>();
+/** Кэш на исходное изображение: скины строятся один раз на картинку. */
+const skins = new WeakMap<HTMLImageElement, Partial<Record<Kind, Skin>>>();
 
 function layer(): HTMLCanvasElement {
   const view = document.createElement('canvas');
@@ -27,10 +27,9 @@ function twoD(view: HTMLCanvasElement): CanvasRenderingContext2D {
   return ctx;
 }
 
-function makeSkin(textures: Phaser.Textures.TextureManager, kind: Kind): Skin {
-  const existing = skins.get(textures)?.[kind];
+function makeSkin(source: HTMLImageElement, kind: Kind): Skin {
+  const existing = skins.get(source)?.[kind];
   if (existing) return existing;
-  const source = textures.get(GLASS_ART).getSourceImage() as HTMLImageElement;
   const n = SHELL_SIZE;
   const sharp = layer();
   const sharpCtx = twoD(sharp);
@@ -77,7 +76,7 @@ function makeSkin(textures: Phaser.Textures.TextureManager, kind: Kind): Skin {
   ctx.drawImage(frost, 0, 0);
   ctx.globalAlpha = 1;
 
-  skins.set(textures, { ...skins.get(textures), [kind]: { base, mask } });
+  skins.set(source, { ...skins.get(source), [kind]: { base, mask } });
   return { base, mask };
 }
 
@@ -100,8 +99,8 @@ export class GlassSurface {
   private readonly light = twoD(this.layer);
   private readonly ctx = twoD(this.surface);
 
-  constructor(textures: Phaser.Textures.TextureManager, private readonly kind: Kind) {
-    this.skin = makeSkin(textures, kind);
+  constructor(source: HTMLImageElement, private readonly kind: Kind) {
+    this.skin = makeSkin(source, kind);
     this.ctx.drawImage(this.skin.base, 0, 0);
   }
 

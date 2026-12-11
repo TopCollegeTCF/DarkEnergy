@@ -131,8 +131,8 @@ export class ForestAtmosphere {
       ctx.save();
       ctx.globalAlpha = alpha;
       if (pivot) {
-        const px = pivot[0] - plane.x;
-        const py = pivot[1] - plane.y;
+        const px = (pivot[0] ?? plane.x) - plane.x;
+        const py = (pivot[1] ?? plane.y) - plane.y;
         ctx.translate(x + px, y + py);
         const angle = plane.rock ? t * Math.sign(plane.rock) * 0.13 :
           Math.sin(a * 1.42 + (plane.phase ?? 0)) * (plane.wind ?? 0) * 0.014;

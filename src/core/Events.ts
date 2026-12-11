@@ -1,5 +1,6 @@
-import Phaser from 'phaser';
+import type { CameraMotion } from '../art/ForestAtmosphere';
 import type { PowerUpType } from '../levels/schema';
+import { Emitter } from './Emitter';
 import type { GamePhase } from './PhaseMachine';
 
 export interface HudSnapshot {
@@ -17,36 +18,18 @@ export interface GameEvents {
   'clone:died': { x: number; y: number };
   'powerup:collected': { type: PowerUpType; x: number; y: number };
   'level:complete': { levelId: string; eggs: number; deaths: number };
+  'level:reloaded': { levelId: string };
   'phase:changed': { phase: GamePhase; previous: GamePhase };
+  /** Кадр для фоновой атмосферы садов (отдельный canvas под Pixi). */
+  'atmosphere:frame': CameraMotion;
 }
 
-type Handler<K extends keyof GameEvents> = (payload: GameEvents[K]) => void;
-
-/** Типизированная шина событий: ядро не знает о конкретных сценах и UI. */
-export class GameEventBus {
-  private readonly emitter = new Phaser.Events.EventEmitter();
-
-  emit<K extends keyof GameEvents>(type: K, payload: GameEvents[K]): void {
-    this.emitter.emit(type, payload);
-  }
-
-  on<K extends keyof GameEvents>(type: K, handler: Handler<K>, context?: unknown): this {
-    this.emitter.on(type, handler, context);
-    return this;
-  }
-
-  off<K extends keyof GameEvents>(type: K, handler: Handler<K>, context?: unknown): this {
-    this.emitter.off(type, handler, context);
-    return this;
-  }
-
+/**
+ * Типизированная шина событий игры. Ядро не знает о сценах и UI:
+ * HUD, звук, сохранения подписываются сами. Экземпляр живёт в Engine.
+ */
+export class GameEventBus extends Emitter<GameEvents> {
   destroy(): void {
-    this.emitter.removeAllListeners();
+    this.clear();
   }
-}
-
-export function getBus(scene: Phaser.Scene): GameEventBus {
-  const bus = scene.registry.get('events') as GameEventBus | undefined;
-  if (!bus) throw new Error('GameEventBus не зарегистрирован в BootScene');
-  return bus;
 }

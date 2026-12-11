@@ -1,44 +1,50 @@
-import Phaser from 'phaser';
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants';
+import { clamp, frameLerp, lerp } from './math';
+import type { Camera } from './render/Camera';
 
-/** Камера: следует за центроидом стаи, смотрит вперёд по скорости и слегка отдаляется при разлёте. */
+/** Камера: следует за центроидом стаи, сдвигается по скорости и слегка отдаляется при разлёте. */
 export class CameraRig {
-  private readonly camera: Phaser.Cameras.Scene2D.Camera;
-  private readonly anchor: Phaser.GameObjects.Zone;
+  private readonly anchor = { x: 0, y: 0 };
   private offsetX: number;
   private zoom = 1;
 
-  constructor(scene: Phaser.Scene, width: number, height: number) {
-    this.camera = scene.cameras.main;
-    this.offsetX = this.camera.width * 0.12;
-    this.camera.setBounds(0, 0, width, height);
+  constructor(
+    private readonly camera: Camera,
+    width: number,
+    height: number,
+  ) {
+    this.offsetX = camera.viewWidth * 0.12;
+    camera.zoom = 1;
+    camera.setBounds(0, 0, width, height);
     // Мёртвая зона по вертикали: мелкие взмахи не дёргают камеру.
-    this.camera.setDeadzone(VIEW_WIDTH * 0.08, VIEW_HEIGHT * 0.12);
+    camera.setDeadzone(VIEW_WIDTH * 0.08, VIEW_HEIGHT * 0.12);
+    camera.followOffset.x = this.offsetX;
+    camera.followOffset.y = 0;
+  }
 
-    // Невидимый якорь: камера следует за ним, а мы сами задаём центроид стаи.
-    this.anchor = scene.add.zone(0, 0, 1, 1);
-    this.camera.startFollow(this.anchor, false, 0.1, 0.1, this.offsetX, 0);
+  /** Первый кадр уровня: камера сразу стоит на стае, без пролёта от края. */
+  start(x: number, y: number): void {
+    this.anchor.x = x;
+    this.anchor.y = y;
+    this.camera.startFollow(this.anchor, 0.1, 0.1);
   }
 
   followCentroid(x: number, y: number): void {
-    this.anchor.setPosition(x, y);
+    this.anchor.x = x;
+    this.anchor.y = y;
   }
 
-  update(velocityX: number, spread: number): void {
-    this.camera.setDeadzone(this.camera.width * 0.08, VIEW_HEIGHT * 0.12);
-    const desiredOffset = Phaser.Math.Clamp(
-      this.camera.width * 0.12 + velocityX * 8,
-      0,
-      this.camera.width * 0.35,
-    );
-    this.offsetX = Phaser.Math.Linear(this.offsetX, desiredOffset, 0.04);
-    this.camera.setFollowOffset(this.offsetX, 0);
+  /** velocityX — в пикселях за шаг 60 Гц, как раньше в Matter. */
+  update(deltaMs: number, velocityX: number, spread: number): void {
+    const camera = this.camera;
+    camera.setDeadzone(camera.viewWidth * 0.08, VIEW_HEIGHT * 0.12);
+    const desiredOffset = clamp(camera.viewWidth * 0.12 + velocityX * 8, 0, camera.viewWidth * 0.35);
+    this.offsetX = lerp(this.offsetX, desiredOffset, frameLerp(0.04, deltaMs));
+    camera.followOffset.x = this.offsetX;
 
     const desiredZoom = spread > 260 ? 0.85 : 1;
-    this.zoom = Phaser.Math.Linear(this.zoom, desiredZoom, 0.03);
-    if (Math.abs(this.camera.zoom - this.zoom) > 0.002) {
-      this.camera.setZoom(this.zoom);
-    }
+    this.zoom = lerp(this.zoom, desiredZoom, frameLerp(0.03, deltaMs));
+    if (Math.abs(camera.zoom - this.zoom) > 0.002) camera.zoom = this.zoom;
   }
 
   shake(duration = 120, intensity = 0.004): void {
