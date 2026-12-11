@@ -1,6 +1,5 @@
-import type Phaser from 'phaser';
-import type { GameEventBus, RunSummary } from '../../backend/engine/core/Events';
-import { LEVEL_IDS, loadLevel } from '../../game/levels/loader';
+import type { GameEventBus, RunSummary } from '../../core/Events';
+import { LEVEL_IDS, loadLevel } from '../../levels/loader';
 import { canFly, nextRoute, formatFlightTime } from './navigation';
 import { recordFlight, type FlightRecord } from './flightLog';
 import { strings, type Language } from './strings';
@@ -17,7 +16,7 @@ import './shell.css';
 type Route = { screen: 'menu' | 'levels' | 'result' | 'settings' } | { screen: 'game'; id: string };
 const city = [city0, city1, city2, city3, city4];
 
-export function mountShell(game: Phaser.Game): void {
+export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: () => void): () => void {
   const app = document.querySelector<HTMLElement>('#shell')!;
   const stage = document.querySelector<HTMLElement>('#game')!;
   stage.tabIndex = -1;
@@ -29,7 +28,6 @@ export function mountShell(game: Phaser.Game): void {
   let tips = true;
   let hinted = false;
   let last: RunSummary | undefined;
-  let bus: GameEventBus;
   const scenery = el('div', '', 'de-scenery');
   scenery.setAttribute('aria-hidden', 'true');
   city.forEach((src, i) => {
@@ -68,16 +66,13 @@ export function mountShell(game: Phaser.Game): void {
   function goTo(next: Route) {
     if (next.screen === 'game' && !canFly(LEVEL_IDS, completed, next.id)) return;
     if (route.screen === 'game') {
-      game.scene.stop('Game');
-      game.scene.stop('HUD');
+      stop();
     }
     route = next;
     render();
     if (next.screen === 'game') {
       stage.focus({ preventScroll: true });
-      game.scale.refresh();
-      game.scene.start('HUD');
-      game.scene.start('Game', { levelId: next.id });
+      play(next.id);
     }
   }
 
@@ -85,7 +80,7 @@ export function mountShell(game: Phaser.Game): void {
     const t = strings[language];
     const s = route.screen;
     document.documentElement.lang = language;
-    stage.classList.toggle('is-playing', s === 'game');
+    stage.toggleAttribute('inert', s !== 'game');
     app.dataset.screen = s;
     if (s === 'game') {
       app.replaceChildren();
@@ -106,8 +101,12 @@ export function mountShell(game: Phaser.Game): void {
       const first = LEVEL_IDS.find(id => !completed.has(id) && canFly(LEVEL_IDS, completed, id)) ?? LEVEL_IDS[0];
       panel.append(el('h1', t.title, 'de-title'));
       const actions = el('div', '', 'de-menu-stack');
+      const start = crest(t.play, playArt, () => {
+        if (first) goTo({ screen: 'game', id: first });
+      }, true);
+      start.disabled = !first;
       actions.append(
-        crest(t.play, playArt, () => goTo({ screen: 'game', id: first }), true),
+        start,
         crest(t.levels, levelsArt, () => goTo({ screen: 'levels' })),
         crest(t.settings, settingsArt, () => goTo({ screen: 'settings' })),
       );
@@ -145,7 +144,7 @@ export function mountShell(game: Phaser.Game): void {
       const next = result.won ? nextRoute(LEVEL_IDS, result.levelId) : undefined;
       panel.append(el('p', levelName(result.levelId), 'de-eyebrow'), el('h1', result.won ? t.won : t.lost));
       const stats = el('div', '', 'de-stats');
-      for (const [label, value] of [[t.survivors, String(result.survivors)], [t.eggs, result.eggs + ' / ' + result.eggsTotal], [t.time, formatFlightTime(result.elapsedMs)]]) {
+      for (const [label, value] of [[t.survivors, String(result.survivors)], [t.eggs, result.eggs + ' / ' + result.eggsTotal], [t.time, formatFlightTime(result.elapsedMs)]] as const) {
         const box = el('div', '', 'de-stat');
         box.append(el('strong', value), el('small', label));
         stats.append(box);
@@ -155,7 +154,7 @@ export function mountShell(game: Phaser.Game): void {
         panel.append(el('p', labels.join('  ·  '), 'de-record'));
       }
       const actions = el('div', '', 'de-actions');
-      if (next) actions.append(button(t.next, () => goTo({ screen: 'game', id: next }), 'primary'));
+      if (next !== undefined) actions.append(button(t.next, () => goTo({ screen: 'game', id: next }), 'primary'));
       actions.append(button(t.retry, () => goTo({ screen: 'game', id: result.levelId }), next ? '' : 'primary'),
         button(t.levels, () => goTo({ screen: 'levels' })), button(t.home, () => goTo({ screen: 'menu' })));
       panel.append(stats, actions);
@@ -186,16 +185,15 @@ export function mountShell(game: Phaser.Game): void {
   function shortcuts(event: KeyboardEvent) {
     if (event.key === 'Escape' && !event.repeat && route.screen !== 'game' && route.screen !== 'menu') goTo({ screen: 'menu' });
   }
-  game.events.once('shell:ready', () => {
-    bus = game.registry.get('events') as GameEventBus;
-    bus.on('run:finished', finish);
-    bus.on('flight:input', flight);
-    document.addEventListener('keydown', shortcuts);
-    render();
-  });
-  game.events.once('destroy', () => {
-    bus?.off('run:finished', finish);
-    bus?.off('flight:input', flight);
+  const offFinish = bus.on('run:finished', finish);
+  const offFlight = bus.on('flight:input', flight);
+  document.addEventListener('keydown', shortcuts);
+  render();
+  return () => {
+    offFinish();
+    offFlight();
     document.removeEventListener('keydown', shortcuts);
-  });
+    app.replaceChildren();
+    delete app.dataset.screen;
+  };
 }

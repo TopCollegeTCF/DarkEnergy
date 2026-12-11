@@ -4,7 +4,8 @@ export function nextRoute(ids: readonly string[], current: string): string | und
 }
 export function canFly(ids: readonly string[], completed: ReadonlySet<string>, id: string): boolean {
   const pos = ids.indexOf(id);
-  return pos === 0 || (pos > 0 && completed.has(ids[pos - 1]));
+  const previous = ids[pos - 1];
+  return pos === 0 || (pos > 0 && previous !== undefined && completed.has(previous));
 }
 export function formatFlightTime(ms: number): string {
   const seconds = Math.max(0, Math.floor(ms / 1000));

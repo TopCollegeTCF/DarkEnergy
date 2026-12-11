@@ -1,4 +1,4 @@
-import type { RunSummary } from '../../backend/engine/core/Events';
+import type { RunSummary } from '../../core/Events';
 
 export interface FlightRecord {
   bestTimeMs: number;

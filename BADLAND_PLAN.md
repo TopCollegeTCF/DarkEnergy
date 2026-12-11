@@ -26,18 +26,20 @@
 
 | Слой | Выбор | Причина |
 |---|---|---|
-| Движок | Phaser 3 | Сцены, ввод, камера, частицы, звук, загрузка ассетов из коробки |
-| Физика | Matter.js (встроенный в Phaser) | Гравитация, статичный рельеф, сенсоры, `isSensor`, force — основа механики полёта |
+| Рендер | PixiJS v8 (WebGL2) | Быстрый батчинг спрайтов, фильтры на GLSL для силуэтов, тумана и пост-обработки |
+| Физика | Rapier2D WASM (детерминированная сборка) | Производительность на больших уровнях и мобильных, сенсоры, группы столкновений, одинаковый результат для replay |
+| Свой слой | `src/core` | Фиксированный шаг 60 Гц + интерполяция, камера, слои, пул, события, сцены, ввод, сохранения |
 | Язык | TypeScript strict | Единые типы уровней и состояний при параллельной работе 6 человек |
-| Сборка | Vite | Быстрый HMR, простой деплой статики |
+| Сборка | Vite | Быстрый HMR, горячая перезагрузка уровней, простой деплой статики |
+| Редактор | Отдельное web-приложение `editor/` на TS | Та же схема уровней, экспорт JSON, запись в проект и hot reload в игре |
 | Уровни | JSON + Zod-валидация | Один формат для игры и редактора; дизайнеры правят JSON без кода |
-| Состояние | Phaser Registry + `localStorage` | Прогресс, яйца, настройки; Redux не нужен |
-| Графика | Phaser Graphics → текстуры + WebP-спрайты | Силуэтный стиль создаётся кодом, палитры меняются легко |
-| Звук | Phaser Sound (Web Audio) + CC0-ассеты | Низкая задержка тапа и микшер |
+| Состояние | `GameEventBus` + `SaveStore` (`localStorage`, версии и миграции) | Прогресс, яйца, настройки; Redux не нужен |
+| Графика | Pixi Graphics → текстуры + WebP-спрайты + GLSL-фильтры | Силуэтный стиль создаётся кодом, палитры меняются легко |
+| Звук | Web Audio + CC0-ассеты | Низкая задержка тапа и микшер |
 | Тесты | Vitest (схемы/математика) + Playwright (smoke) | Защита от регрессий при параллельных PR |
 | CI/CD | GitHub Actions → GitHub Pages / Vercel | Preview-деплой на каждый PR |
 
-Альтернативы, рассмотренные и отклонённые: **Cocos Creator** — ближе к оригинальному Cocos2d-x и есть визуальный редактор, но тяжелее онбординг и экспорт; **PixiJS + matter-js** — максимум контроля, но весь UI/звук/загрузку придётся писать самим; **Kaboom / vanilla Canvas** — быстро стартовать, но рано упрёмся в ограничения. Для веба и команды из шести человек Phaser + Matter даёт лучший баланс.
+Альтернативы, рассмотренные и отклонённые: **Phaser 3 + Matter.js** (прежний стек) — много готового, но Matter на чистом JS проседает на больших уровнях на мобильных, а рендер и цикл сложно подогнать под фиксированный шаг с интерполяцией; **planck.js** — тоже чистый JS, та же проблема производительности; **Box2D WASM** — сопоставим с Rapier, но у Rapier официальные TS-типы и детерминированная сборка; **Cocos Creator** — тяжелее онбординг и экспорт. PixiJS + Rapier + собственный тонкий слой даёт контроль над циклом и производительность на телефонах.
 
 ---
 
@@ -45,16 +47,19 @@
 
 ```
 src/
-  app/                  конфиг Phaser, общие константы
-  backend/engine/       BE: core/ (ввод, время, события, камера), entities/ (Clony, CloneGroup),
-                        state/ (CloneState), gameplay/ (powerups, hazards, portals, objectives), scenes/GameScene
-  backend/storage/      BS: прогресс и настройки (localStorage)
-  frontend/ui/          FV: BootScene, HUDScene, меню и экраны
-  game/levels/          GL: schema.ts, loader.ts, data/*.json
-  game/audio/           GS: SoundManager
-  game/animations/      GA: palette.ts, textures.ts, анимации, VFX
-  editor/               редактор уровней (спринт 3–4)
-tests/                  vitest + playwright, та же структура, что в src/
+  core/        движок: GameLoop, Renderer (Pixi), PhysicsWorld (Rapier), Camera, Layers,
+               фильтры, Pool, Events, Input, SceneManager, SaveStore, FlapController
+  entities/    Clony, CloneGroup — клон и стая
+  state/       CloneState — единый набор эффектов на стаю
+  gameplay/    powerups/, hazards/, portals/, objectives/
+  levels/      schema.ts, loader.ts, data/*.json
+  art/         palette.ts, textures.ts, parallax (в GameScene)
+  audio/       SoundManager
+  meta/        progress (localStorage)
+  scenes/      BootScene, GameScene, HUDScene
+editor/        редактор уровней (отдельное приложение, npm run editor)
+tools/vite/    плагины: hot reload уровней, запись JSON из редактора
+tests/         vitest + playwright
 ```
 
 Ключевое решение: **единый `CloneState`** (size, speed, sticky, bouncy, timeScale, roll, isCube) хранится в `CloneGroup`, а не в каждом клоне. Так комбинации эффектов не расходятся между клонами стаи.
@@ -67,7 +72,7 @@ tests/                  vitest + playwright, та же структура, чт�
 
 | Кто | Роль | Задачи | Критерий готовности |
 |---|---|---|---|
-| A1 | Lead / Core & physics | Репозиторий, Vite+TS+Phaser, CI/деплой; ввод; Clony/CloneGroup (спавн, клонирование, гибель); камера и автоскролл; collision categories; ревью PR | Вертикальный срез: взлёт, падение, гибель от пилы, респавн стаи, полёт до портала |
+| A1 | Lead / Core & physics | Репозиторий, Vite+TS+Pixi+Rapier, CI/деплой; ввод; Clony/CloneGroup (спавн, клонирование, гибель); камера и автоскролл; collision categories; ревью PR | Вертикальный срез: взлёт, падение, гибель от пилы, респавн стаи, полёт до портала |
 | A2 | Gameplay systems | 12 пауэр-апов через `CloneState`; опасности (мины, пилы, шипы, турели, лазеры, камни, ледяные лучи); порталы и завершение; 3 яйца на уровень; комбинации эффектов | Все апы и 6+ опасностей работают и комбинируются, покрыты тестами |
 | A3 | Levels & content | JSON-схема + Zod + загрузчик; 3 эталонных уровня; 4 палитры; time orb; док формата для S1–S3; ревью всех уровней | 15 уровней валидны, проходимы и загружаются без аллокаций в рантайме |
 | A4 | UI / Meta | Меню, выбор уровня, HUD (яйца, прогресс, пауза), экран результата; подсказки; настройки; `localStorage`; тач и клавиатура; адаптив | Полный цикл меню → уровень → результат → следующий без перезагрузки |

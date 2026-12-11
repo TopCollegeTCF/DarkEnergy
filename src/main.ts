@@ -1,5 +1,71 @@
-import Phaser from 'phaser';
-import { GAME_CONFIG } from './app/config';
+import './game/garden.css';
+import { ForestAtmosphere } from './art/ForestAtmosphere';
+import { GARDEN_MODE } from './art/gardenMode';
+import { Engine } from './core/Engine';
+import { engineOptions } from './game/config';
+import { BootScene } from './scenes/BootScene';
+import { GameScene } from './scenes/GameScene';
+import { HUDScene } from './scenes/HUDScene';
+import { LEVEL_IDS } from './levels/loader';
 import { mountShell } from './frontend/ui/Shell';
 
-new Phaser.Game({ ...GAME_CONFIG, callbacks: { preBoot: mountShell } });
+// Keep Pixi's lazy renderer modules initialized before asking for a renderer.
+async function boot() {
+  document.documentElement.dataset.presentation = GARDEN_MODE ? 'garden' : 'classic';
+  const world = document.querySelector<HTMLElement>('#world')!;
+  const host = document.querySelector<HTMLElement>('#game')!;
+  const canvas = document.querySelector<HTMLCanvasElement>('#atmosphere')!;
+  const backdrop = GARDEN_MODE ? new ForestAtmosphere(canvas) : undefined;
+
+  const engine = await Engine.create(engineOptions(host));
+
+  const requested = new URLSearchParams(location.search).get('level');
+  const editorPreview = requested !== null && LEVEL_IDS.includes(requested);
+  let selectedLevel: string | undefined;
+  let unmountShell: (() => void) | undefined;
+
+  function showMenu() {
+    unmountShell = mountShell(engine.events, (id) => {
+      selectedLevel = id;
+      if (!GARDEN_MODE) engine.scenes.start('HUD');
+      engine.scenes.start('Game');
+    }, () => {
+      engine.scenes.stop('Game');
+      engine.scenes.stop('HUD');
+    });
+  }
+
+  engine.scenes
+    .register('Boot', () => new BootScene(editorPreview ? undefined : showMenu))
+    .register('Game', () => new GameScene(selectedLevel))
+    .register('HUD', () => new HUDScene());
+
+  if (backdrop) engine.events.on('atmosphere:frame', (motion) => backdrop.update(motion));
+
+  // Колбэк вызывается прямо из keydown: жест пользователя ещё активен.
+  engine.input.onPress('fullscreen', () => {
+    if (document.fullscreenElement === world) void document.exitFullscreen().catch(() => undefined);
+    else if (document.fullscreenEnabled) void world.requestFullscreen().catch(() => undefined);
+  });
+
+  engine.scenes.start('Boot');
+  engine.start();
+  if (editorPreview) host.focus();
+
+  if (import.meta.hot) {
+    import.meta.hot.dispose(() => {
+      unmountShell?.();
+      engine.destroy();
+      backdrop?.destroy();
+    });
+  }
+}
+
+void boot().catch((error: unknown) => {
+  console.error('[darkenergy] запуск не удался', error);
+  const ending = document.querySelector<HTMLElement>('#ending');
+  if (ending) {
+    ending.dataset.visible = 'true';
+    ending.textContent = 'Не удалось запустить игру. Проверь, что WebGL включён в браузере.';
+  }
+});

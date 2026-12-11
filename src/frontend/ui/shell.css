@@ -6,11 +6,8 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
-#game, #shell { position: fixed; inset: 0; }
-#game { visibility: hidden; }
-#game.is-playing { visibility: visible; }
-#game canvas { display: block; }
-#shell { z-index: 1; }
+#shell { position: absolute; inset: 0; z-index: 2; }
+#shell:not([data-screen]) { display: none; }
 #shell[data-screen="game"] { pointer-events: none; }
 .de-scenery { position: absolute; inset: 0; overflow: hidden; background: #221528; }
 .de-scenery img {
