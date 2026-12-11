@@ -58,7 +58,7 @@ export class GameScene extends Phaser.Scene {
     const canvas = backdrop && glass ? backdrop : null;
     const palette = canvas
       ? this.level.id === 'level-02'
-        ? { ...classic, ground: 0x1b1715, accent: 0xf1bc83 }
+        ? { ...classic, ground: 0x1c1629, accent: 0xdfb2f6 }
         : { ...classic, ground: 0x141123, accent: 0xcdaedb }
       : classic;
     this.cameras.main.setBackgroundColor(canvas ? 'rgba(0,0,0,0)' : palette.sky);

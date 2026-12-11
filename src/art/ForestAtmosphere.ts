@@ -1,4 +1,5 @@
 import manifest from './forest/layers.json';
+import { EclipseCity } from './EclipseCity';
 import { drawTurbineAtmosphere } from './TurbineAtmosphere';
 
 interface Plane {
@@ -50,6 +51,8 @@ export class ForestAtmosphere {
   private height = 0;
   private dpr = 1;
   private disposed = false;
+  private readonly city = new EclipseCity();
+  private warmTimer = 0;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -68,6 +71,8 @@ export class ForestAtmosphere {
       this.canvas.dataset.style = motion.style ?? 'gardens';
     }
     this.target = motion;
+    if (motion.style === 'turbines') void this.city.warm();
+    else if (this.canvas.dataset.art) delete this.canvas.dataset.art;
   }
 
   private readonly resize = (): void => {
@@ -94,6 +99,7 @@ export class ForestAtmosphere {
     this.canvas.dataset.style = this.target.style ?? 'gardens';
     this.paint(0);
     this.canvas.dataset.ready = 'true';
+    this.warmTimer = window.setTimeout(() => { void this.city.warm(); }, 600);
     this.token = requestAnimationFrame(this.tick);
   }
 
@@ -110,6 +116,10 @@ export class ForestAtmosphere {
 
   private paint(t: number): void {
     const { ctx, width, height, dpr } = this;
+    if (this.target.style === 'turbines' && this.city.paint(ctx, width, height, dpr, this.pan, this.lift, t)) {
+      if (this.canvas.dataset.art !== 'eclipse-city') this.canvas.dataset.art = 'eclipse-city';
+      return;
+    }
     const ratio = width / height;
     const scale = Math.max(width / CW, height / CH) * 1.13;
     const anchorX = ratio < 1 ? 0.59 : 0.5;
@@ -161,6 +171,8 @@ export class ForestAtmosphere {
 
   destroy(): void {
     this.disposed = true;
+    window.clearTimeout(this.warmTimer);
+    this.city.destroy();
     cancelAnimationFrame(this.token);
     window.removeEventListener('resize', this.resize);
   }

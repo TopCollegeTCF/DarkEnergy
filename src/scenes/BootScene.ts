@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { preloadEclipsePanels } from '../art/EclipseCity';
 import { GARDEN_MODE } from '../art/gardenMode';
 import { GLASS_ART, GLASS_URL } from '../art/GlassDuo';
 import { createTextures } from '../art/textures';
@@ -11,7 +12,10 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    if (GARDEN_MODE) this.load.image(GLASS_ART, GLASS_URL);
+    if (GARDEN_MODE) {
+      this.load.image(GLASS_ART, GLASS_URL);
+      preloadEclipsePanels(this);
+    }
   }
 
   create(): void {
