@@ -94,7 +94,7 @@ export class GameScene implements Scene {
       this.buildClassicLook(palette);
     }
 
-    this.levelRuntime = new LevelRuntime(ctx, this.world, this.level, palette);
+    this.levelRuntime = new LevelRuntime(ctx, this.world, this.level, palette, !(canvas && glass));
     drawTigribDecoration(ctx, this.level);
     this.cameraRig = new CameraRig(renderer.camera, this.level.width, this.level.height);
     this.debug = new DebugOverlay(ctx);
