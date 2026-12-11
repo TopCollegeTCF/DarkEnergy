@@ -32,7 +32,8 @@ export class Camera {
   private deadzone: { width: number; height: number } | null = null;
   private target: Point | null = null;
   private shakeLeft = 0;
-  private shakeIntensity = 0;
+  private shakeIntensityX = 0;
+  private shakeIntensityY = 0;
 
   constructor(
     public viewWidth: number,
@@ -80,9 +81,10 @@ export class Camera {
     this.clampToBounds();
   }
 
-  shake(durationMs: number, intensity: number): void {
+  shake(durationMs: number, intensityX: number, intensityY = intensityX): void {
     this.shakeLeft = Math.max(this.shakeLeft, durationMs);
-    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+    this.shakeIntensityX = Math.max(this.shakeIntensityX, intensityX);
+    this.shakeIntensityY = Math.max(this.shakeIntensityY, intensityY);
   }
 
   update(deltaMs: number): void {
@@ -109,13 +111,13 @@ export class Camera {
 
     if (this.shakeLeft > 0) {
       this.shakeLeft -= deltaMs;
-      const amountX = this.shakeIntensity * this.viewWidth * this.zoom;
-      const amountY = this.shakeIntensity * this.viewHeight * this.zoom;
+      const amountX = this.shakeIntensityX * this.viewWidth * this.zoom;
+      const amountY = this.shakeIntensityY * this.viewHeight * this.zoom;
       this.shakeOffset.x = (this.random() * 2 - 1) * amountX;
       this.shakeOffset.y = (this.random() * 2 - 1) * amountY;
       if (this.shakeLeft <= 0) {
         this.shakeLeft = 0;
-        this.shakeIntensity = 0;
+        this.shakeIntensityX = this.shakeIntensityY = 0;
         this.shakeOffset.x = this.shakeOffset.y = 0;
       }
     }

@@ -90,7 +90,7 @@ export class GardenPresentation {
       levelId: this.level.id,
       worldX: view.x,
       travel: clamp01(view.x / Math.max(1, this.level.width - view.width)),
-      height: leader ? clamp01(leader.pose.y / this.level.height) : 0.5,
+      height: clamp01(camera.centerY / this.level.height),
       frozen: !playing,
     };
     this.engine.events.emit('atmosphere:frame', motion);

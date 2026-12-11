@@ -1,12 +1,11 @@
-import { frameLerp, lerp } from './math';
 import type { Camera } from './render/Camera';
 
-/** Следит за видимой позой ведущего клона, слегка отдаляясь при разлёте стаи. */
+/** Следит за ведущим клоном по горизонтали; уровень остаётся на одной высоте. */
 export class CameraRig {
-  private readonly anchor = { x: 0, y: 0 };
-  private zoom = 1;
+  private readonly anchor: { x: number; y: number };
 
-  constructor(private readonly camera: Camera) {
+  constructor(private readonly camera: Camera, levelHeight: number) {
+    this.anchor = { x: 0, y: levelHeight / 2 };
     camera.zoom = 1;
     // At spawn and at the exit the view may extend beyond the level geometry.
     // The world stays unchanged; the surrounding background fills the frame.
@@ -14,29 +13,21 @@ export class CameraRig {
     camera.clearDeadzone();
     camera.followOffset.x = 0;
     camera.followOffset.y = 0;
+    camera.shakeOffset.y = 0;
   }
 
-  start(x: number, y: number): void {
+  start(x: number): void {
     this.anchor.x = x;
-    this.anchor.y = y;
     this.camera.startFollow(this.anchor);
   }
 
-  followPlayer(x: number, y: number): void {
+  followPlayer(x: number): void {
     this.anchor.x = x;
-    this.anchor.y = y;
     // Use this frame's interpolated pose for the world and the glass/parallax layers.
     this.camera.snapToTarget();
   }
 
-  updateZoom(deltaMs: number, spread: number): void {
-    const camera = this.camera;
-    const desiredZoom = spread > 260 ? 0.85 : 1;
-    this.zoom = lerp(this.zoom, desiredZoom, frameLerp(0.03, deltaMs));
-    if (Math.abs(camera.zoom - this.zoom) > 0.002) camera.zoom = this.zoom;
-  }
-
   shake(duration = 120, intensity = 0.004): void {
-    this.camera.shake(duration, intensity);
+    this.camera.shake(duration, intensity, 0);
   }
 }

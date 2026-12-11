@@ -100,7 +100,7 @@ export class GameScene implements Scene {
 
     this.levelRuntime = new LevelRuntime(ctx, this.world, this.level, palette);
     drawTigribDecoration(ctx, this.level);
-    this.cameraRig = new CameraRig(renderer.camera);
+    this.cameraRig = new CameraRig(renderer.camera, this.level.height);
     this.debug = new DebugOverlay(ctx);
     if (canvas && glass) this.garden = new GardenPresentation(ctx, canvas, glass, this.level);
 
@@ -118,7 +118,7 @@ export class GameScene implements Scene {
     this.flap.onHoldEnd = () => this.recorder.record('up');
 
     const leader = this.group.first;
-    this.cameraRig.start(leader?.pose.x ?? this.level.spawn.x, leader?.pose.y ?? this.level.spawn.y);
+    this.cameraRig.start(leader?.pose.x ?? this.level.spawn.x);
 
     if (this.garden) ctx.onDispose(engine.input.onPress('restart', () => ctx.restart()));
     // Редактор сохранил этот уровень → перезапуск с новой геометрией без перезагрузки страницы.
@@ -172,9 +172,8 @@ export class GameScene implements Scene {
   update(deltaMs: number, alpha: number): void {
     const playing = this.phase.is('playing');
     const leader = this.group.first;
-    if (playing && leader) {
-      this.cameraRig.updateZoom(deltaMs, this.group.spread);
-      if (this.selectedLevel) this.engine.events.emit('flight:position', { levelId: this.selectedLevel, x: leader.x });
+    if (playing && leader && this.selectedLevel) {
+      this.engine.events.emit('flight:position', { levelId: this.selectedLevel, x: leader.x });
     }
     this.levelRuntime.update(deltaMs);
 
@@ -183,7 +182,7 @@ export class GameScene implements Scene {
     } else {
       for (const member of this.group.all) member.render(alpha, deltaMs);
     }
-    if (leader) this.cameraRig.followPlayer(leader.pose.x, leader.pose.y);
+    if (leader) this.cameraRig.followPlayer(leader.pose.x);
     this.garden?.update(this.group.all, deltaMs, playing);
 
     const { perf, renderer } = this.engine;

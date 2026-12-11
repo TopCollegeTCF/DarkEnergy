@@ -4,32 +4,43 @@ import { Camera } from '../../../src/backend/engine/core/render/Camera';
 
 const frame = 1000 / 60;
 
-describe('centered player camera', () => {
-  it('centers the lead ball at spawn even with bounds and framing from the previous scene', () => {
+describe('horizontal player camera', () => {
+  it('centers the lead ball horizontally and frames the whole level vertically at spawn', () => {
     const camera = new Camera(960, 540);
     camera.setBounds(0, 0, 4600, 540);
     camera.setDeadzone(80, 60);
     camera.followOffset.x = 120;
-    const rig = new CameraRig(camera);
-    rig.start(140, 206);
-    expect(camera.worldToScreen(140, 206)).toEqual({ x: 480, y: 270 });
+    const rig = new CameraRig(camera, 540);
+    rig.start(140);
+    expect(camera.worldToScreen(140, 206)).toEqual({ x: 480, y: 206 });
     expect(camera.worldView.x).toBeLessThan(0);
-    expect(camera.worldView.y).toBeLessThan(0);
+    expect(camera.worldView.y).toBe(0);
   });
 
-  it('tracks the visible pose on both axes with no lag, including after resizing or zooming out', () => {
+  it('tracks only x, including after resizing or approaching the portal', () => {
     const camera = new Camera(960, 540);
-    const rig = new CameraRig(camera);
-    rig.start(140, 206);
+    const rig = new CameraRig(camera, 540);
+    rig.start(140);
     for (const [x, y] of [[150, 210], [167, 63], [450, 470], [4380, 270]] as const) {
-      rig.followPlayer(x, y);
+      rig.followPlayer(x);
       camera.update(frame);
-      expect(camera.worldToScreen(x, y)).toEqual({ x: 480, y: 270 });
+      expect(camera.worldToScreen(x, y)).toEqual({ x: 480, y });
     }
     camera.setView(250, 540);
-    for (let i = 0; i < 80; i++) rig.updateZoom(frame, 320);
-    rig.followPlayer(4380.25, 270.5);
-    expect(camera.zoom).toBeLessThan(0.9);
-    expect(camera.worldToScreen(4380.25, 270.5)).toEqual({ x: 125, y: 270 });
+    rig.followPlayer(4380.25);
+    expect(camera.zoom).toBe(1);
+    expect(camera.worldToScreen(4380.25, 270.5)).toEqual({ x: 125, y: 270.5 });
+  });
+
+  it('allows horizontal impact shake but leaves the vertical view unchanged', () => {
+    const camera = new Camera(960, 540, () => 0.9);
+    const rig = new CameraRig(camera, 540);
+    rig.start(140);
+    rig.shake();
+    camera.update(frame);
+    expect(camera.shakeOffset.x).toBeGreaterThan(0);
+    expect(camera.shakeOffset.y).toBe(0);
+    expect(camera.centerY).toBe(270);
+    expect(camera.worldView.y).toBe(0);
   });
 });
