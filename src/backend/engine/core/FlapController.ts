@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 
+type FlapSource = number | 'space' | 'replay';
+
 /**
  * Управление в стиле BADLAND:
  * - нажатие (тап/пробел) — один взмах крыльев;
@@ -7,7 +9,7 @@ import Phaser from 'phaser';
  * - отпускание — свободное падение.
  */
 export class FlapController {
-  private holding = false;
+  private readonly held = new Set<FlapSource>();
   private holdStartedAt = 0;
   private enabled = true;
 
@@ -16,55 +18,74 @@ export class FlapController {
   onHoldEnd: (() => void) | null = null;
 
   constructor(private readonly scene: Phaser.Scene) {
-    scene.input.on(Phaser.Input.Events.POINTER_DOWN, this.handleDown, this);
-    scene.input.on(Phaser.Input.Events.POINTER_UP, this.handleUp, this);
-    scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.handleUp, this);
-    scene.input.keyboard?.on('keydown-SPACE', this.handleDown, this);
-    scene.input.keyboard?.on('keyup-SPACE', this.handleUp, this);
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.destroy, this);
+    scene.input.on(Phaser.Input.Events.POINTER_DOWN, this.pointerDown);
+    scene.input.on(Phaser.Input.Events.POINTER_UP, this.pointerUp);
+    scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.pointerUp);
+    scene.input.keyboard?.on('keydown-SPACE', this.spaceDown);
+    scene.input.keyboard?.on('keyup-SPACE', this.spaceUp);
+    scene.game.events.on(Phaser.Core.Events.BLUR, this.releaseAll);
+    scene.game.events.on(Phaser.Core.Events.HIDDEN, this.releaseAll);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.destroy);
   }
 
   /** Синтетический ввод для replay/тестов. */
   injectDown(): void {
-    this.handleDown();
+    this.press('replay');
   }
 
   injectUp(): void {
-    this.handleUp();
+    this.release('replay');
   }
 
-  private handleDown(): void {
-    if (!this.enabled || this.holding) return;
-    this.holding = true;
+  private readonly pointerDown = (pointer: Phaser.Input.Pointer): void => this.press(pointer.id);
+  private readonly pointerUp = (pointer: Phaser.Input.Pointer): void => this.release(pointer.id);
+  private readonly spaceDown = (event: KeyboardEvent): void => {
+    if (!event.repeat) this.press('space');
+  };
+  private readonly spaceUp = (): void => this.release('space');
+
+  private press(source: FlapSource): void {
+    if (!this.enabled || this.held.has(source)) return;
+    this.held.add(source);
+    if (this.held.size !== 1) return;
     this.holdStartedAt = this.scene.time.now;
     this.onFlap?.();
     this.onHoldStart?.();
   }
 
-  private handleUp(): void {
-    if (!this.holding) return;
-    this.holding = false;
-    this.onHoldEnd?.();
+  private release(source: FlapSource): void {
+    if (this.held.delete(source) && !this.isHolding) this.onHoldEnd?.();
   }
 
+  private readonly releaseAll = (): void => {
+    if (!this.isHolding) return;
+    this.held.clear();
+    this.onHoldEnd?.();
+  };
+
   get isHolding(): boolean {
-    return this.holding;
+    return this.held.size !== 0;
   }
 
   get holdDurationMs(): number {
-    return this.holding ? this.scene.time.now - this.holdStartedAt : 0;
+    return this.isHolding ? this.scene.time.now - this.holdStartedAt : 0;
   }
 
   setEnabled(enabled: boolean): void {
-    if (!enabled) this.handleUp();
     this.enabled = enabled;
+    if (!enabled) this.releaseAll();
   }
 
-  destroy(): void {
-    this.scene.input.off(Phaser.Input.Events.POINTER_DOWN, this.handleDown, this);
-    this.scene.input.off(Phaser.Input.Events.POINTER_UP, this.handleUp, this);
-    this.scene.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.handleUp, this);
-    this.scene.input.keyboard?.off('keydown-SPACE', this.handleDown, this);
-    this.scene.input.keyboard?.off('keyup-SPACE', this.handleUp, this);
-  }
+  readonly destroy = (): void => {
+    this.scene.input.off(Phaser.Input.Events.POINTER_DOWN, this.pointerDown);
+    this.scene.input.off(Phaser.Input.Events.POINTER_UP, this.pointerUp);
+    this.scene.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.pointerUp);
+    this.scene.input.keyboard?.off('keydown-SPACE', this.spaceDown);
+    this.scene.input.keyboard?.off('keyup-SPACE', this.spaceUp);
+    this.scene.game.events.off(Phaser.Core.Events.BLUR, this.releaseAll);
+    this.scene.game.events.off(Phaser.Core.Events.HIDDEN, this.releaseAll);
+    this.scene.events.off(Phaser.Scenes.Events.SHUTDOWN, this.destroy);
+    this.enabled = false;
+    this.held.clear();
+  };
 }
