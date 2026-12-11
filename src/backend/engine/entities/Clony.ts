@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { TEXTURES } from '../../../game/animations/textures';
 import type { CloneState } from '../state/CloneState';
+import { limitTopEdge } from '../core/LevelEdges';
 
 // Импульс и сила тяги подлежат тюнингу в Спринте 1 (задача A1).
 const FLAP_FORCE = -0.012;
@@ -29,16 +30,16 @@ export class Clony {
   constructor(scene: Phaser.Scene, x: number, y: number, state: CloneState) {
     this.state = state;
     this.image = scene.matter.add.image(x, y, TEXTURES.clony, undefined, {
+      shape: { type: 'circle', radius: 14 },
       label: 'clony',
       frictionAir: 0.02,
-      friction: 0.05,
+      friction: 0,
       restitution: 0,
       collisionFilter: {
         category: CATEGORY_CLONE,
         mask: CLONE_MASK,
       },
     });
-    this.image.setCircle(14);
     this.image.setDepth(10);
     this.syncState();
   }
@@ -95,6 +96,15 @@ export class Clony {
     }
   }
 
+  constrainTopEdge(): void {
+    const body = this.body;
+    if (!body) return;
+    const motion = limitTopEdge(this.y, body.velocity.y, this.state.size);
+    if (!motion) return;
+    if (motion.y !== this.y) this.image.setPosition(this.x, motion.y);
+    if (motion.velocityY !== body.velocity.y) this.image.setVelocityY(motion.velocityY);
+  }
+
   get velocityX(): number {
     const body = this.image.body as unknown as { velocity: { x: number } } | null;
     return body?.velocity.x ?? 0;
@@ -115,7 +125,7 @@ export class Clony {
   syncState(): void {
     this.image.setScale(this.state.size);
     this.image.setBounce(this.state.bouncy ? 0.9 : 0);
-    this.image.setFriction(this.state.sticky ? 0.9 : 0.05);
+    this.image.setFriction(this.state.sticky ? 0.9 : 0);
   }
 
   destroy(): void {

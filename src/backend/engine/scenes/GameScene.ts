@@ -6,6 +6,7 @@ import { DebugOverlay } from '../core/DebugOverlay';
 import { getBus } from '../core/Events';
 import { FlapController } from '../core/FlapController';
 import { LevelRuntime } from '../core/LevelRuntime';
+import { hasLeftLevel } from '../core/LevelEdges';
 import { PerformanceMonitor } from '../core/PerformanceMonitor';
 import { PhaseMachine, type GamePhase } from '../core/PhaseMachine';
 import { PhysicsClock, FIXED_STEP_MS } from '../core/PhysicsClock';
@@ -83,15 +84,16 @@ export class GameScene extends Phaser.Scene {
       this.physicsClock.step(delta, () => {
         this.group.update(this.flap.isHolding);
         this.matter.world.step(FIXED_STEP_MS);
+        for (const member of this.group.all) member.constrainTopEdge();
         this.physicsSteps += 1;
       });
       this.perf.sample(performance.now() - startedAt, delta);
 
       this.cameraRig.followCentroid(this.group.centroidX, this.group.centroidY);
 
-      const currentLeader = this.group.first;
-      if (currentLeader && currentLeader.y > this.level.height + 120) {
-        this.kill(currentLeader);
+      for (let i = this.group.size - 1; i >= 0; i--) {
+        const member = this.group.all[i];
+        if (hasLeftLevel(member, this.level)) this.kill(member);
       }
       if (this.group.size === 0 && this.phase.set('dying')) {
         this.flap.setEnabled(false);
@@ -224,7 +226,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private detach(): void {
-    this.matter.world.off('collisionstart', this.handleCollision, this);
+    this.matter.world?.off('collisionstart', this.handleCollision, this);
     this.flap.destroy();
     this.group.destroy();
     this.levelRuntime.destroy();
