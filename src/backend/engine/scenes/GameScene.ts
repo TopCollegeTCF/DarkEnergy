@@ -235,7 +235,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private detach(): void {
-    this.matter.world.off('collisionstart', this.handleCollision, this);
+    // Phaser can shut down the Matter plugin before this listener runs.
+    this.matter.world?.off('collisionstart', this.handleCollision, this);
     this.flap.destroy();
     this.group.destroy();
     this.levelRuntime.destroy();

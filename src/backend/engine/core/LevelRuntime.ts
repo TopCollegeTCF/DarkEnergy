@@ -82,7 +82,7 @@ export class LevelRuntime {
   }
 
   destroy(): void {
-    this.bodies.forEach((body) => this.scene.matter.world.remove(body));
+    this.bodies.forEach((body) => this.scene.matter.world?.remove(body));
     this.bodies.length = 0;
     this.powerups.length = 0;
     this.eggs.length = 0;
