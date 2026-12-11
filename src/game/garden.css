@@ -8,8 +8,8 @@
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
 #world { width: 100vw; height: 100dvh; position: relative; overflow: hidden; background: #0c0920; }
 #world:fullscreen { width: 100%; height: 100%; }
-#atmosphere, #game, .vignette { position: absolute; inset: 0; width: 100%; height: 100%; }
-#atmosphere { display: block; pointer-events: none; }
+#atmosphere, #game, #glass-overlay, .vignette { position: absolute; inset: 0; width: 100%; height: 100%; }
+#atmosphere, #glass-overlay { display: block; pointer-events: none; }
 #game { touch-action: none; user-select: none; outline: none; }
 #game canvas { display: block; touch-action: none; }
 .vignette {
@@ -29,6 +29,6 @@ html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-
   transition: opacity .45s ease;
 }
 #ending[data-visible="true"] { opacity: 1; }
-html[data-presentation="classic"] #atmosphere, html[data-presentation="classic"] .vignette { display: none; }
+html[data-presentation="classic"] #atmosphere, html[data-presentation="classic"] #glass-overlay, html[data-presentation="classic"] .vignette { display: none; }
 html[data-presentation="classic"] #world { background: #0b0d0c; }
 @media (prefers-reduced-motion: reduce) { #ending { transition: none; } }

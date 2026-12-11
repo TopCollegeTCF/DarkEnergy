@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEXTURES } from '../art/textures';
+import { limitUpwardMotion } from '../game/flightCeiling';
 import type { CloneState } from '../state/CloneState';
 
 // Импульс и сила тяги подлежат тюнингу в Спринте 1 (задача A1).
@@ -32,7 +33,7 @@ export class Clony {
       shape: { type: 'circle', radius: 14 },
       label: 'clony',
       frictionAir: 0.02,
-      friction: 0.05,
+      friction: 0,
       restitution: 0,
       collisionFilter: {
         category: CATEGORY_CLONE,
@@ -95,6 +96,15 @@ export class Clony {
     }
   }
 
+  constrainCeiling(garden: boolean): void {
+    const body = this.image.body as unknown as { velocity: { y: number } } | null;
+    if (!body) return;
+    const motion = limitUpwardMotion(this.y, body.velocity.y, this.state.size, garden);
+    if (!motion) return;
+    if (motion.y !== this.y) this.image.setPosition(this.x, motion.y);
+    if (motion.velocityY !== body.velocity.y) this.image.setVelocityY(motion.velocityY);
+  }
+
   get velocityX(): number {
     const body = this.image.body as unknown as { velocity: { x: number } } | null;
     return body?.velocity.x ?? 0;
@@ -115,7 +125,8 @@ export class Clony {
   syncState(): void {
     this.image.setScale(this.state.size);
     this.image.setBounce(this.state.bouncy ? 0.9 : 0);
-    this.image.setFriction(this.state.sticky ? 0.9 : 0.05);
+    // A normal sphere glides along the floor; sticky is the deliberate exception.
+    this.image.setFriction(this.state.sticky ? 0.9 : 0);
   }
 
   destroy(): void {

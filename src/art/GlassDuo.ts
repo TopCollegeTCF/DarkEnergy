@@ -3,7 +3,7 @@ import reference from './glass-duo.png?inline';
 
 export const GLASS_ART = 'uploaded-glass-duo';
 export const GLASS_URL = reference;
-export const SHELL_SIZE = 112;
+export const SHELL_SIZE = 224;
 
 type Kind = 'robot' | 'satellite';
 
@@ -64,7 +64,7 @@ function makeSkin(textures: Phaser.Textures.TextureManager, kind: Kind): Skin {
 
   const frost = layer();
   const f = twoD(frost);
-  f.filter = kind === 'robot' ? 'blur(2.5px)' : 'blur(1.7px)';
+  f.filter = kind === 'robot' ? 'blur(3px)' : 'blur(2.4px)';
   f.drawImage(sharp, 0, 0);
   f.filter = 'none';
   f.globalCompositeOperation = 'destination-in';
@@ -73,7 +73,7 @@ function makeSkin(textures: Phaser.Textures.TextureManager, kind: Kind): Skin {
   const base = layer();
   const ctx = twoD(base);
   ctx.drawImage(sharp, 0, 0);
-  ctx.globalAlpha = 0.86;
+  ctx.globalAlpha = 0.72;
   ctx.drawImage(frost, 0, 0);
   ctx.globalAlpha = 1;
 
@@ -93,73 +93,46 @@ export function clampSample(x: number, y: number, size: number, width: number, h
   };
 }
 
-let nextGlass = 0;
-
 export class GlassSurface {
-  readonly image: Phaser.GameObjects.Image;
   private readonly skin: Skin;
-  private readonly surface: Phaser.Textures.CanvasTexture;
-  private readonly layer: HTMLCanvasElement;
-  private readonly light: CanvasRenderingContext2D;
+  private readonly surface = layer();
+  private readonly layer = layer();
+  private readonly light = twoD(this.layer);
+  private readonly ctx = twoD(this.surface);
 
-  constructor(private readonly scene: Phaser.Scene, private readonly kind: Kind, depth: number) {
-    this.skin = makeSkin(scene.textures, kind);
-    this.surface = scene.textures.createCanvas('glass-dynamic-' + (++nextGlass), SHELL_SIZE, SHELL_SIZE)!;
-    this.surface.context.drawImage(this.skin.base, 0, 0);
-    this.surface.refresh();
-    this.image = scene.add.image(0, 0, this.surface).setDepth(depth);
-    this.layer = layer();
-    this.light = twoD(this.layer);
+  constructor(textures: Phaser.Textures.TextureManager, private readonly kind: Kind) {
+    this.skin = makeSkin(textures, kind);
+    this.ctx.drawImage(this.skin.base, 0, 0);
   }
 
-  place(x: number, y: number, size: number): void {
-    this.image.setPosition(x, y).setDisplaySize(size, size);
+  paint(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number): void {
+    ctx.drawImage(this.surface, x - width / 2, y - height / 2, width, height);
   }
 
-  render(atmosphere: HTMLCanvasElement, camera: Phaser.Cameras.Scene2D.Camera): void {
-    if (!this.image.visible || atmosphere.dataset.ready !== 'true' || camera.zoom <= 0 ||
-        atmosphere.width < 2 || atmosphere.height < 2) return;
-
+  reflect(atmosphere: HTMLCanvasElement, x: number, y: number, footprint: number): void {
+    if (atmosphere.dataset.ready !== 'true' || atmosphere.width < 2 || atmosphere.height < 2) return;
     const n = SHELL_SIZE;
-    const px = (this.image.x - camera.worldView.x) * camera.zoom;
-    const py = (this.image.y - camera.worldView.y) * camera.zoom;
-    const projected = this.image.displayWidth * camera.zoom;
-    if (px < -projected || py < -projected || px > camera.width + projected || py > camera.height + projected) return;
-
-    const scaleX = atmosphere.width / Math.max(1, camera.width);
-    const scaleY = atmosphere.height / Math.max(1, camera.height);
-    const x = px * scaleX;
-    const y = py * scaleY;
-    const footprint = projected * Math.max(scaleX, scaleY);
-    const transmission = clampSample(x - footprint * 0.24, y, footprint * 2.65, atmosphere.width, atmosphere.height);
-    const reflection = clampSample(x + footprint * 0.9, y - footprint * 0.65, footprint * 3.8, atmosphere.width, atmosphere.height);
+    const transmission = clampSample(x - footprint * 0.24, y, footprint * 2.45, atmosphere.width, atmosphere.height);
+    const reflection = clampSample(x + footprint * 0.9, y - footprint * 0.65, footprint * 3.45, atmosphere.width, atmosphere.height);
     const l = this.light;
     l.clearRect(0, 0, n, n);
     l.save();
-    l.filter = this.kind === 'robot' ? 'blur(5.5px)' : 'blur(4.5px)';
-    l.globalAlpha = this.kind === 'robot' ? 0.25 : 0.16;
-    l.drawImage(atmosphere, transmission.x, transmission.y, transmission.width, transmission.height, -11, -11, n + 22, n + 22);
+    l.filter = this.kind === 'robot' ? 'blur(8px)' : 'blur(7px)';
+    l.globalAlpha = this.kind === 'robot' ? 0.19 : 0.16;
+    l.drawImage(atmosphere, transmission.x, transmission.y, transmission.width, transmission.height, -18, -18, n + 36, n + 36);
     l.translate(n, 0);
     l.scale(-1, 1);
-    l.filter = 'blur(3px)';
-    l.globalAlpha = this.kind === 'robot' ? 0.23 : 0.25;
+    l.filter = 'blur(5px)';
+    l.globalAlpha = this.kind === 'robot' ? 0.21 : 0.24;
     l.globalCompositeOperation = 'screen';
-    l.drawImage(atmosphere, reflection.x, reflection.y, reflection.width, reflection.height, -8, -8, n + 16, n + 16);
+    l.drawImage(atmosphere, reflection.x, reflection.y, reflection.width, reflection.height, -12, -12, n + 24, n + 24);
     l.restore();
     l.save();
     l.globalCompositeOperation = 'destination-in';
     l.drawImage(this.skin.mask, 0, 0);
     l.restore();
-
-    const ctx = this.surface.context;
-    ctx.clearRect(0, 0, n, n);
-    ctx.drawImage(this.skin.base, 0, 0);
-    ctx.drawImage(this.layer, 0, 0);
-    this.surface.refresh();
-  }
-
-  destroy(): void {
-    if (this.image.scene) this.image.destroy();
-    if (this.scene.textures.exists(this.surface.key)) this.scene.textures.remove(this.surface.key);
+    this.ctx.clearRect(0, 0, n, n);
+    this.ctx.drawImage(this.skin.base, 0, 0);
+    this.ctx.drawImage(this.layer, 0, 0);
   }
 }

@@ -51,7 +51,9 @@ export class GameScene extends Phaser.Scene {
 
     this.level = loadLevel(LEVEL_ID);
     const classic = getPalette(this.level.theme);
-    const canvas = GARDEN_MODE ? document.querySelector<HTMLCanvasElement>('#atmosphere') : null;
+    const backdrop = GARDEN_MODE ? document.querySelector<HTMLCanvasElement>('#atmosphere') : null;
+    const glass = GARDEN_MODE ? document.querySelector<HTMLCanvasElement>('#glass-overlay') : null;
+    const canvas = backdrop && glass ? backdrop : null;
     const palette = canvas ? { ...classic, ground: 0x141123, accent: 0xcdaedb } : classic;
     this.cameras.main.setBackgroundColor(canvas ? 'rgba(0,0,0,0)' : palette.sky);
     this.setEnding(false);
@@ -59,7 +61,7 @@ export class GameScene extends Phaser.Scene {
     this.levelRuntime = new LevelRuntime(this, this.level, palette);
     this.cameraRig = new CameraRig(this, this.level.width, this.level.height);
     this.debug = new DebugOverlay(this);
-    if (canvas) this.garden = new GardenPresentation(this, canvas, this.level);
+    if (canvas && glass) this.garden = new GardenPresentation(this, canvas, glass, this.level);
     else this.drawParallax(palette);
 
     this.group = new CloneGroup(this, this.level.spawn.x, this.level.spawn.y);
@@ -91,6 +93,7 @@ export class GameScene extends Phaser.Scene {
       this.physicsClock.step(delta, () => {
         this.group.update(this.flap.isHolding);
         this.matter.world.step(FIXED_STEP_MS);
+        for (const member of this.group.all) member.constrainCeiling(Boolean(this.garden));
         this.physicsSteps += 1;
       });
       this.perf.sample(performance.now() - startedAt, delta);
