@@ -1,0 +1,34 @@
+:root {
+  color-scheme: dark;
+  color: #e7e1fb;
+  background: #0c0920;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+#world { width: 100vw; height: 100dvh; position: relative; overflow: hidden; background: #0c0920; }
+#world:fullscreen { width: 100%; height: 100%; }
+#atmosphere, #game, .vignette { position: absolute; inset: 0; width: 100%; height: 100%; }
+#atmosphere { display: block; pointer-events: none; }
+#game { touch-action: none; user-select: none; outline: none; }
+#game canvas { display: block; touch-action: none; }
+.vignette {
+  pointer-events: none;
+  background: radial-gradient(ellipse at 54% 46%, transparent 36%, rgba(12, 8, 24, .24) 77%, rgba(9, 6, 18, .56) 100%);
+}
+#ending {
+  pointer-events: none;
+  position: absolute;
+  inset: auto 0 12%;
+  text-align: center;
+  font-size: clamp(17px, 2.8vw, 36px);
+  letter-spacing: .16em;
+  font-weight: 400;
+  opacity: 0;
+  text-shadow: 0 2px 14px #120b23;
+  transition: opacity .45s ease;
+}
+#ending[data-visible="true"] { opacity: 1; }
+html[data-presentation="classic"] #atmosphere, html[data-presentation="classic"] .vignette { display: none; }
+html[data-presentation="classic"] #world { background: #0b0d0c; }
+@media (prefers-reduced-motion: reduce) { #ending { transition: none; } }

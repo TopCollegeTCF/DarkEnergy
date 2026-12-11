@@ -29,6 +29,7 @@ export class Clony {
   constructor(scene: Phaser.Scene, x: number, y: number, state: CloneState) {
     this.state = state;
     this.image = scene.matter.add.image(x, y, TEXTURES.clony, undefined, {
+      shape: { type: 'circle', radius: 14 },
       label: 'clony',
       frictionAir: 0.02,
       friction: 0.05,
@@ -38,7 +39,6 @@ export class Clony {
         mask: CLONE_MASK,
       },
     });
-    this.image.setCircle(14);
     this.image.setDepth(10);
     this.syncState();
   }

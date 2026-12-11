@@ -5,11 +5,12 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants';
 export class CameraRig {
   private readonly camera: Phaser.Cameras.Scene2D.Camera;
   private readonly anchor: Phaser.GameObjects.Zone;
-  private offsetX = VIEW_WIDTH * 0.12;
+  private offsetX: number;
   private zoom = 1;
 
   constructor(scene: Phaser.Scene, width: number, height: number) {
     this.camera = scene.cameras.main;
+    this.offsetX = this.camera.width * 0.12;
     this.camera.setBounds(0, 0, width, height);
     // Мёртвая зона по вертикали: мелкие взмахи не дёргают камеру.
     this.camera.setDeadzone(VIEW_WIDTH * 0.08, VIEW_HEIGHT * 0.12);
@@ -24,10 +25,11 @@ export class CameraRig {
   }
 
   update(velocityX: number, spread: number): void {
+    this.camera.setDeadzone(this.camera.width * 0.08, VIEW_HEIGHT * 0.12);
     const desiredOffset = Phaser.Math.Clamp(
-      VIEW_WIDTH * 0.12 + velocityX * 8,
+      this.camera.width * 0.12 + velocityX * 8,
       0,
-      VIEW_WIDTH * 0.35,
+      this.camera.width * 0.35,
     );
     this.offsetX = Phaser.Math.Linear(this.offsetX, desiredOffset, 0.04);
     this.camera.setFollowOffset(this.offsetX, 0);
