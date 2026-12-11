@@ -42,6 +42,33 @@ describe('GameLoop', () => {
     expect(calls.indexOf('post')).toBe(calls.indexOf('render') + 1);
   });
 
+  it('freezes physics, scene timers and rendering, and skips wall-clock time at resume', () => {
+    let raf: FrameRequestCallback = () => {};
+    let steps = 0;
+    let timerMs = 0;
+    let renders = 0;
+    const loop = new GameLoop({
+      beginStep: () => {},
+      fixedUpdate: () => { steps++; },
+      endStep: () => {},
+      update: delta => { timerMs += delta; },
+      render: () => { renders++; },
+    }, fn => { raf = fn; return 0; }, () => {});
+    loop.start();
+    raf(100);
+    expect(steps).toBe(1);
+    loop.setPaused(true);
+    raf(30_100);
+    loop.advance(30_000);
+    expect([steps, timerMs, renders]).toEqual([1, FIXED_STEP_MS, 1]);
+    loop.setPaused(false);
+    raf(60_100);
+    expect([steps, timerMs, renders]).toEqual([1, FIXED_STEP_MS, 2]);
+    raf(60_100 + FIXED_STEP_MS);
+    expect(steps).toBe(2);
+    expect(timerMs).toBeCloseTo(FIXED_STEP_MS * 2);
+  });
+
   it('масштабирует физику и игровую анимацию, но не размер фиксированного шага', () => {
     const steps: number[] = [];
     let updated = 0;

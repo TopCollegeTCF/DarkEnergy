@@ -61,6 +61,14 @@ export class Engine {
         if (this.adaptive?.sample(frameMs)) this.degradeQuality();
       },
     });
+    this.events.on('game:pause', () => {
+      this.input.setEnabled(false);
+      this.loop.setPaused(true);
+    });
+    this.events.on('game:resume', () => {
+      this.input.setEnabled(true);
+      this.loop.setPaused(false);
+    });
   }
 
   static async create(options: EngineOptions): Promise<Engine> {

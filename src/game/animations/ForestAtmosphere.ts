@@ -48,6 +48,7 @@ export class ForestAtmosphere {
   private readonly routeBackdrop = new EclipseRouteBackdrop();
   private pan = 0;
   private worldX = 0;
+  private paused = false;
   private lift = 0.5;
   private target: CameraMotion = { travel: 0, height: 0.5, frozen: false };
   private time = 0;
@@ -74,12 +75,18 @@ export class ForestAtmosphere {
     this.target = motion;
   }
 
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+    this.prev = 0;
+  }
+
   private readonly resize = (): void => {
     this.dpr = Math.min(1.4, window.devicePixelRatio || 1);
     this.width = Math.max(1, this.canvas.clientWidth);
     this.height = Math.max(1, this.canvas.clientHeight);
     this.canvas.width = Math.round(this.width * this.dpr);
     this.canvas.height = Math.round(this.height * this.dpr);
+    if (this.paused && this.canvas.dataset.ready === 'true') this.paint(this.motionQuery.matches ? 0 : this.time);
   };
 
   private async load(): Promise<void> {
@@ -105,6 +112,10 @@ export class ForestAtmosphere {
   }
 
   private readonly tick = (now: number): void => {
+    if (this.paused) {
+      this.token = requestAnimationFrame(this.tick);
+      return;
+    }
     const dt = this.prev ? Math.min((now - this.prev) / 1000, 0.045) : 0;
     this.prev = now;
     if (!this.target.frozen) this.time += dt;

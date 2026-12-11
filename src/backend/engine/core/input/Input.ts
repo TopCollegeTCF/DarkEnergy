@@ -19,6 +19,11 @@ interface ActionState {
   released: boolean;
 }
 
+function belongsToUi(target: EventTarget | null): boolean {
+  return Boolean(target && 'closest' in target && typeof target.closest === 'function' &&
+    target.closest('button, a[href], input, select, textarea, [contenteditable]:not([contenteditable="false"]), [role="button"], [data-game-ui]'));
+}
+
 /**
  * Ввод с привязкой к действиям. DOM-события копятся в очереди и применяются
  * в начале фиксированного шага (beginStep), поэтому геймплей видит ввод
@@ -195,7 +200,8 @@ export class Input<A extends string = string> {
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     const actions = this.keyToActions.get(event.code);
     // Сочетания с модификаторами (Ctrl+R, Ctrl+F…) остаются браузеру.
-    if (!actions || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (!this.enabled || !actions || event.defaultPrevented || belongsToUi(event.target) ||
+      event.metaKey || event.ctrlKey || event.altKey) return;
     event.preventDefault();
     if (event.repeat) return;
     for (const action of actions) this.push({ action, source: `key:${event.code}`, down: true });

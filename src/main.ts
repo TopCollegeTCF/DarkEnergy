@@ -53,7 +53,11 @@ async function boot() {
     .register('Game', () => new GameScene(selectedLevel, draft))
     .register('HUD', () => new HUDScene());
 
-  if (backdrop) engine.events.on('atmosphere:frame', (motion) => backdrop.update(motion));
+  if (backdrop) {
+    engine.events.on('atmosphere:frame', (motion) => backdrop.update(motion));
+    engine.events.on('game:pause', () => backdrop.setPaused(true));
+    engine.events.on('game:resume', () => backdrop.setPaused(false));
+  }
 
   // Колбэк вызывается прямо из keydown: жест пользователя ещё активен.
   engine.input.onPress('fullscreen', () => {

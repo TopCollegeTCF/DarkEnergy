@@ -52,6 +52,7 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
   let hintTimer: ReturnType<typeof setTimeout> | undefined;
   let firstBonusX: number | undefined;
   let last: RunSummary | undefined;
+  let paused = false;
   const scenery = el('div', '', 'de-scenery');
   scenery.setAttribute('aria-hidden', 'true');
   city.forEach((src, i) => {
@@ -91,6 +92,7 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     if (next.screen === 'game' && !availableToFly(next.id)) return;
     if (route.screen === 'game') {
       stop();
+      resumeForExit();
     }
     clearHint();
     route = next;
@@ -104,6 +106,7 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     if (next.screen === 'game') {
       stage.focus({ preventScroll: true });
       play(next.id);
+      onVisibility();
     }
   }
 
@@ -115,6 +118,11 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     app.dataset.screen = s;
     if (s === 'game') {
       app.replaceChildren();
+      const pauseButton = button('Ⅱ', () => setPaused(true), 'de-pause-trigger');
+      pauseButton.setAttribute('aria-label', t.pause);
+      pauseButton.setAttribute('aria-keyshortcuts', 'Escape P');
+      pauseButton.title = `${t.pause} (Esc / P)`;
+      app.append(pauseButton);
       if (route.screen === 'game' && route.id === 'level-01') showHint('flap', t.flap);
       return;
     }
@@ -230,7 +238,7 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     app.querySelector('#flight-hint')?.remove();
   }
   function showHint(key: FlightHint, label: string) {
-    if (!tips || seenHints.has(key)) return;
+    if (paused || !tips || seenHints.has(key)) return;
     seenHints.add(key);
     if (!rememberFlightHint(key)) return;
     clearHint();
@@ -264,22 +272,79 @@ export function mountShell(bus: GameEventBus, play: (id: string) => void, stop: 
     }
     if (cue) showHint(cue, strings[language].firstFlight[cue]);
   }
+  function resumeForExit() {
+    if (!paused) return;
+    paused = false;
+    bus.emit('game:resume', {});
+  }
+  function setPaused(value: boolean) {
+    if (route.screen !== 'game' || paused === value || (!value && document.hidden)) return;
+    paused = value;
+    stage.toggleAttribute('inert', value);
+    const trigger = app.querySelector<HTMLButtonElement>('.de-pause-trigger');
+    if (trigger) trigger.hidden = value;
+    if (value) {
+      bus.emit('game:pause', {});
+      clearHint();
+      renderPause(route.id);
+    } else {
+      app.querySelector('.de-pause-overlay')?.remove();
+      bus.emit('game:resume', {});
+      stage.focus({ preventScroll: true });
+    }
+  }
+  function renderPause(id: string) {
+    const t = strings[language];
+    const overlay = el('div', '', 'de-pause-overlay');
+    overlay.dataset.gameUi = '';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', t.paused);
+    const panel = el('section', '', 'de-pause-panel');
+    panel.append(el('p', 'DARK ENERGY', 'de-eyebrow'), el('h1', t.pause));
+    const resume = button(t.resume, () => setPaused(false), 'primary');
+    panel.append(resume, button(t.restart, () => goTo({ screen: 'game', id })),
+      button(t.home, () => goTo({ screen: 'menu' })));
+    overlay.append(panel);
+    app.append(overlay);
+    resume.focus({ preventScroll: true });
+  }
+  function onVisibility() {
+    if (route.screen === 'game' && document.hidden) setPaused(true);
+  }
   function shortcuts(event: KeyboardEvent) {
-    if (event.key === 'Escape' && !event.repeat && route.screen !== 'game' && route.screen !== 'menu') goTo({ screen: 'menu' });
+    if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (paused && event.key === 'Tab') {
+      const controls = Array.from(app.querySelectorAll<HTMLButtonElement>('.de-pause-panel button'));
+      if (!controls.length) return;
+      const index = controls.findIndex(control => control === document.activeElement);
+      const next = index < 0 ? (event.shiftKey ? controls.length - 1 : 0) :
+        (index + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
+      event.preventDefault();
+      controls[next]?.focus();
+    } else if (route.screen === 'game' && (event.key === 'Escape' || event.code === 'KeyP')) {
+      event.preventDefault();
+      setPaused(!paused);
+    } else if (event.key === 'Escape' && route.screen !== 'menu') {
+      goTo({ screen: 'menu' });
+    }
   }
   const offFinish = bus.on('run:finished', finish);
   const offFlight = bus.on('flight:input', flight);
   const offPosition = bus.on('flight:position', position);
   const offBonus = bus.on('powerup:collected', bonus);
   document.addEventListener('keydown', shortcuts);
+  document.addEventListener('visibilitychange', onVisibility);
   render();
   return () => {
     offFinish();
     offFlight();
     offPosition();
     offBonus();
+    resumeForExit();
     clearHint();
     document.removeEventListener('keydown', shortcuts);
+    document.removeEventListener('visibilitychange', onVisibility);
     app.replaceChildren();
     delete app.dataset.screen;
   };

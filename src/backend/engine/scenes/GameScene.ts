@@ -116,6 +116,9 @@ export class GameScene implements Scene {
       engine.events.emit('flight:input', { kind: 'flap' });
     };
     this.flap.onHoldEnd = () => this.recorder.record('up');
+    ctx.listen('game:pause', () => this.flap.setEnabled(false));
+    ctx.listen('game:resume', () => this.flap.setEnabled(this.phase.is('playing')));
+    if (engine.loop.isPaused) this.flap.setEnabled(false);
 
     const leader = this.group.first;
     this.cameraRig.start(leader?.pose.x ?? this.level.spawn.x);

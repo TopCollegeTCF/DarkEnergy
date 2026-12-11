@@ -25,10 +25,12 @@ export interface LoopHooks {
 export class GameLoop {
   readonly clock = new PhysicsClock();
   private frame = 0;
-  private last = 0;
+  private last: number | null = null;
   private elapsed = 0;
   private running = false;
   private scale = 1;
+  private paused = false;
+  private resumeAtNextFrame = false;
   private readonly postRender = new Set<() => void>();
 
   constructor(
@@ -50,6 +52,17 @@ export class GameLoop {
     return this.scale;
   }
 
+  get isPaused(): boolean {
+    return this.paused;
+  }
+
+  setPaused(paused: boolean): void {
+    if (paused === this.paused) return;
+    this.paused = paused;
+    this.last = null;
+    if (!paused) this.resumeAtNextFrame = true;
+  }
+
   setTimeScale(scale: number): void {
     if (!Number.isFinite(scale) || scale < 0.25 || scale > 2) throw new RangeError('World time scale must be 0.25–2');
     this.scale = scale;
@@ -58,7 +71,7 @@ export class GameLoop {
   start(): void {
     if (this.running) return;
     this.running = true;
-    this.last = 0;
+    this.last = null;
     this.frame = this.raf(this.tick);
   }
 
@@ -75,6 +88,7 @@ export class GameLoop {
 
   /** Один кадр вручную (тесты, пошаговая отладка). */
   advance(deltaMs: number): void {
+    if (this.paused) return;
     const hooks = this.hooks;
     const worldDelta = Math.max(0, Math.min(deltaMs, 100)) * this.scale;
     this.elapsed += worldDelta;
@@ -96,9 +110,12 @@ export class GameLoop {
 
   private readonly tick = (now: number): void => {
     if (!this.running) return;
-    const delta = this.last ? now - this.last : 1000 / 60;
-    this.last = now;
-    this.advance(delta);
-    this.frame = this.raf(this.tick);
+    if (!this.paused) {
+      const delta = this.last === null ? (this.resumeAtNextFrame ? 0 : FIXED_STEP_MS) : now - this.last;
+      this.last = now;
+      this.resumeAtNextFrame = false;
+      this.advance(delta);
+    }
+    if (this.running) this.frame = this.raf(this.tick);
   };
 }
