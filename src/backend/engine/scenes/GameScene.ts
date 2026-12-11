@@ -100,7 +100,7 @@ export class GameScene implements Scene {
 
     this.levelRuntime = new LevelRuntime(ctx, this.world, this.level, palette);
     drawTigribDecoration(ctx, this.level);
-    this.cameraRig = new CameraRig(renderer.camera, this.level.width, this.level.height);
+    this.cameraRig = new CameraRig(renderer.camera);
     this.debug = new DebugOverlay(ctx);
     if (canvas && glass) this.garden = new GardenPresentation(ctx, canvas, glass, this.level);
 
@@ -117,7 +117,8 @@ export class GameScene implements Scene {
     };
     this.flap.onHoldEnd = () => this.recorder.record('up');
 
-    this.cameraRig.start(this.group.centroidX, this.group.centroidY);
+    const leader = this.group.first;
+    this.cameraRig.start(leader?.pose.x ?? this.level.spawn.x, leader?.pose.y ?? this.level.spawn.y);
 
     if (this.garden) ctx.onDispose(engine.input.onPress('restart', () => ctx.restart()));
     // Редактор сохранил этот уровень → перезапуск с новой геометрией без перезагрузки страницы.
@@ -172,23 +173,17 @@ export class GameScene implements Scene {
     const playing = this.phase.is('playing');
     const leader = this.group.first;
     if (playing && leader) {
-      this.cameraRig.update(deltaMs, leader.velocityX, this.group.spread);
+      this.cameraRig.updateZoom(deltaMs, this.group.spread);
       if (this.selectedLevel) this.engine.events.emit('flight:position', { levelId: this.selectedLevel, x: leader.x });
     }
     this.levelRuntime.update(deltaMs);
 
-    let renderX = 0;
-    let renderY = 0;
-    for (const member of this.group.all) {
-      if (!this.finale) member.render(alpha, deltaMs);
-      renderX += member.pose.x;
-      renderY += member.pose.y;
-    }
     if (this.finale) {
       this.updateFinale(this.finale);
-    } else if (this.group.size) {
-      this.cameraRig.followCentroid(renderX / this.group.size, renderY / this.group.size);
+    } else {
+      for (const member of this.group.all) member.render(alpha, deltaMs);
     }
+    if (leader) this.cameraRig.followPlayer(leader.pose.x, leader.pose.y);
     this.garden?.update(this.group.all, deltaMs, playing);
 
     const { perf, renderer } = this.engine;
@@ -389,7 +384,6 @@ export class GameScene implements Scene {
     glow.position.set(x, y);
     glow.blendMode = 'add';
     this.finale = { started: this.ctx.scheduler.now, glow };
-    this.cameraRig.followCentroid(x, y);
     this.ctx.scheduler.after(PORTAL_ARRIVAL_MS, () => this.setEnding(true));
     this.ctx.scheduler.after(2400, () => this.endAttempt(true));
   }

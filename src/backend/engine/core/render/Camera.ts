@@ -57,6 +57,10 @@ export class Camera {
     this.deadzone = { width: Math.max(0, width), height: Math.max(0, height) };
   }
 
+  clearDeadzone(): void {
+    this.deadzone = null;
+  }
+
   /** Следовать за точкой; объект читается каждый кадр, его можно менять. */
   startFollow(target: Point, lerpX = 1, lerpY = lerpX): void {
     this.target = target;

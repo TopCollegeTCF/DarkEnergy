@@ -1,47 +1,36 @@
-import { VIEW_HEIGHT, VIEW_WIDTH } from '../../../app/constants';
-import { clamp, frameLerp, lerp } from './math';
+import { frameLerp, lerp } from './math';
 import type { Camera } from './render/Camera';
 
-/** Камера: следует за центроидом стаи, сдвигается по скорости и слегка отдаляется при разлёте. */
+/** Следит за видимой позой ведущего клона, слегка отдаляясь при разлёте стаи. */
 export class CameraRig {
   private readonly anchor = { x: 0, y: 0 };
-  private offsetX: number;
   private zoom = 1;
 
-  constructor(
-    private readonly camera: Camera,
-    width: number,
-    height: number,
-  ) {
-    this.offsetX = camera.viewWidth * 0.12;
+  constructor(private readonly camera: Camera) {
     camera.zoom = 1;
-    camera.setBounds(0, 0, width, height);
-    // Мёртвая зона по вертикали: мелкие взмахи не дёргают камеру.
-    camera.setDeadzone(VIEW_WIDTH * 0.08, VIEW_HEIGHT * 0.12);
-    camera.followOffset.x = this.offsetX;
+    // At spawn and at the exit the view may extend beyond the level geometry.
+    // The world stays unchanged; the surrounding background fills the frame.
+    camera.clearBounds();
+    camera.clearDeadzone();
+    camera.followOffset.x = 0;
     camera.followOffset.y = 0;
   }
 
-  /** Первый кадр уровня: камера сразу стоит на стае, без пролёта от края. */
   start(x: number, y: number): void {
     this.anchor.x = x;
     this.anchor.y = y;
-    this.camera.startFollow(this.anchor, 0.1, 0.1);
+    this.camera.startFollow(this.anchor);
   }
 
-  followCentroid(x: number, y: number): void {
+  followPlayer(x: number, y: number): void {
     this.anchor.x = x;
     this.anchor.y = y;
+    // Use this frame's interpolated pose for the world and the glass/parallax layers.
+    this.camera.snapToTarget();
   }
 
-  /** velocityX — в пикселях за шаг 60 Гц, как раньше в Matter. */
-  update(deltaMs: number, velocityX: number, spread: number): void {
+  updateZoom(deltaMs: number, spread: number): void {
     const camera = this.camera;
-    camera.setDeadzone(camera.viewWidth * 0.08, VIEW_HEIGHT * 0.12);
-    const desiredOffset = clamp(camera.viewWidth * 0.12 + velocityX * 8, 0, camera.viewWidth * 0.35);
-    this.offsetX = lerp(this.offsetX, desiredOffset, frameLerp(0.04, deltaMs));
-    camera.followOffset.x = this.offsetX;
-
     const desiredZoom = spread > 260 ? 0.85 : 1;
     this.zoom = lerp(this.zoom, desiredZoom, frameLerp(0.03, deltaMs));
     if (Math.abs(camera.zoom - this.zoom) > 0.002) camera.zoom = this.zoom;
