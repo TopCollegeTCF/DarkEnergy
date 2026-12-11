@@ -1,9 +1,9 @@
 """Place PNGs from Eclipse-City-Assets-v3.zip into the first level's parallax strips.
-Usage: python scripts/compose-eclipse-route.py Eclipse-City-Assets-v3.zip [--foreground-only]
+Usage: python scripts/compose-eclipse-route.py Eclipse-City-Assets-v3.zip
 Requires Pillow; game builds use the checked-in WebP strips, not the archive.
 """
-import argparse
 import json
+import sys
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
@@ -11,7 +11,6 @@ from zipfile import ZipFile
 from PIL import Image
 
 OUT = Path(__file__).resolve().parents[1] / "src/art/eclipse-route"
-MIST_SLOTS = OUT.parent / "mist-approved/placements.json"
 SCALE = 1.125
 HEIGHT = 540
 SKY = "06_background/eclipse-sky-v1.png"
@@ -107,34 +106,20 @@ def stamp(surface, archive, name, left, bottom, width, opacity):
     surface.alpha_composite(sprite, (round(left * SCALE), round(bottom * SCALE) - h))
 
 
-def build(path, foreground_only=False):
+def build(path):
     OUT.mkdir(parents=True, exist_ok=True)
-    approved_slots = {(row["replaces"], row["left"], row["bottom"])
-                      for row in json.loads(MIST_SLOTS.read_text())}
-    existing_slots = {(source, left, bottom) for source, left, bottom, *_ in PLAN["foreground"][1]}
-    if not approved_slots <= existing_slots:
-        raise ValueError("An approved foreground placement no longer matches an atlas slot.")
     with ZipFile(path) as archive:
         used = {SKY}
-        if not foreground_only:
-            sky = Image.open(BytesIO(archive.read(SKY))).convert("RGB")
-            sky.save(OUT / "sky.webp", quality=81, method=5)
+        sky = Image.open(BytesIO(archive.read(SKY))).convert("RGB")
+        sky.save(OUT / "sky.webp", quality=81, method=5)
         for layer, (width, placements) in PLAN.items():
-            kept = [stamp_spec for stamp_spec in placements
-                    if layer != "foreground" or stamp_spec[:3] not in approved_slots]
-            used.update(spec[0] for spec in kept)
-            if foreground_only and layer != "foreground":
-                continue
             surface = Image.new("RGBA", (round(width * SCALE), round(HEIGHT * SCALE)))
-            for source, *pos in kept:
+            for source, *pos in placements:
                 stamp(surface, archive, source, *pos)
+                used.add(source)
             surface.save(OUT / (layer + ".webp"), quality=82, method=5)
         (OUT / "sources.json").write_text(json.dumps(sorted(used), indent=2) + "\n")
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive")
-    parser.add_argument("--foreground-only", action="store_true")
-    args = parser.parse_args()
-    build(args.archive, args.foreground_only)
+    build(sys.argv[1])

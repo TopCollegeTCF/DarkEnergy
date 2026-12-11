@@ -1,4 +1,4 @@
-import { colorForeground, type ForegroundMaterial } from './colorForeground';
+import { blackSilhouette } from './blackSilhouette';
 import { EclipseRouteBackdrop } from './EclipseRouteBackdrop';
 import manifest from './forest/layers.json';
 
@@ -21,11 +21,6 @@ const png = import.meta.glob<string>('./forest/*.png', {
   query: '?inline',
 });
 const FOREGROUND_DEPTH = 51;
-function foregroundMaterial(id: string): ForegroundMaterial {
-  if (id.startsWith('leaf') || id === '16_front') return 'leaf';
-  if (/roof|arm|mill/.test(id)) return 'metal';
-  return 'stone';
-}
 const HERO_LAYERS = new Set(['field', 'robot', 'pearl']);
 const planes: Plane[] = manifest.layers.filter((layer) => !HERO_LAYERS.has(layer.id));
 const CW = manifest.width;
@@ -47,7 +42,7 @@ export interface CameraMotion {
 
 export class ForestAtmosphere {
   private readonly images = new Map<string, HTMLImageElement>();
-  private readonly coloredPlanes = new Map<string, HTMLCanvasElement>();
+  private readonly silhouettes = new Map<string, HTMLCanvasElement>();
   private readonly motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly ctx: CanvasRenderingContext2D;
   private readonly routeBackdrop = new EclipseRouteBackdrop();
@@ -96,7 +91,7 @@ export class ForestAtmosphere {
         if (this.disposed) return;
         this.images.set(layer.id, img);
         if (layer.depth >= FOREGROUND_DEPTH && layer.id !== 'nearLight') {
-          this.coloredPlanes.set(layer.id, colorForeground(img, foregroundMaterial(layer.id)));
+          this.silhouettes.set(layer.id, blackSilhouette(img));
         }
       } catch {
         // A missing plane must not prevent the rest of the scene from rendering.
@@ -141,10 +136,10 @@ export class ForestAtmosphere {
     const a = t * Math.PI * 2 / 9;
     const playingLevel = Boolean(this.target.levelId);
     for (const plane of planes) {
-      // Foreground relief comes from the prepared material; do not layer unrelated lamps over it.
+      // The former foreground glints would paint color over the silhouette.
       if (playingLevel && plane.id === 'nearLight') continue;
       const img = playingLevel && plane.depth >= FOREGROUND_DEPTH
-        ? (this.coloredPlanes.get(plane.id) ?? this.images.get(plane.id))
+        ? this.silhouettes.get(plane.id)
         : this.images.get(plane.id);
       if (!img) continue;
       const { id, depth, pivot } = plane;

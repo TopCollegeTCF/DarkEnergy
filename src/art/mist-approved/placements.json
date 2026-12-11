@@ -1,6 +1,0 @@
-[
-  {"sprite":"rosette","replaces":"01_foreground/plants-grass/plants-grass_4676_031-redrawn.png","left":275,"bottom":501,"width":228,"opacity":0.95},
-  {"sprite":"gear","replaces":"01_foreground/gears/gear-round-base.png","left":966,"bottom":576,"width":315,"opacity":0.92},
-  {"sprite":"vine","replaces":"01_foreground/ropes-vines/ropes-vines_4676_020-redrawn.png","left":1030,"bottom":129,"width":410,"opacity":0.9},
-  {"sprite":"gear","replaces":"01_foreground/gears/gear-round-base.png","left":3025,"bottom":580,"width":310,"opacity":0.96}
-]
