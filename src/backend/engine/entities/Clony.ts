@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TEXTURES } from '../../../game/animations/textures';
 import type { CloneState } from '../state/CloneState';
 import { limitTopEdge } from '../core/LevelEdges';
+import { portalCaptureStrength, portalPull } from '../gameplay/portals/pull';
 
 // Импульс и сила тяги подлежат тюнингу в Спринте 1 (задача A1).
 const FLAP_FORCE = -0.012;
@@ -69,31 +70,27 @@ export class Clony {
     if (body) body.collisionFilter.mask = 0;
   }
 
-  flap(): void {
-    this.image.applyForce(new Phaser.Math.Vector2(0, FLAP_FORCE));
+  flap(portal: { x: number; y: number }): void {
+    const control = 1 - portalCaptureStrength(this, portal);
+    if (control > 0) this.image.applyForce(new Phaser.Math.Vector2(0, FLAP_FORCE * control));
   }
 
-  update(holding: boolean): void {
-    if (holding) {
-      this.image.applyForce(new Phaser.Math.Vector2(0, HOLD_FORCE * this.state.timeScale));
-    }
-
-    const body = this.image.body as unknown as {
-      velocity: { x: number; y: number };
-    } | null;
-
+  update(holding: boolean, portal: { x: number; y: number }): void {
+    const body = this.body;
     if (!body) return;
 
-    if (body.velocity.x < MAX_SPEED_X) {
-      this.image.applyForce(new Phaser.Math.Vector2(DRIFT_FORCE * this.state.speed, 0));
-    }
+    const pull = portalPull(this, body.velocity, portal);
+    const control = 1 - (pull?.strength ?? 0);
+    if (pull) this.image.setVelocity(pull.velocity.x, pull.velocity.y);
 
-    if (body.velocity.y > MAX_SPEED_Y) {
-      this.image.setVelocityY(MAX_SPEED_Y);
+    if (holding && control > 0) {
+      this.image.applyForce(new Phaser.Math.Vector2(0, HOLD_FORCE * this.state.timeScale * control));
     }
-    if (body.velocity.y < -MAX_SPEED_Y) {
-      this.image.setVelocityY(-MAX_SPEED_Y);
+    if (body.velocity.x < MAX_SPEED_X && control > 0) {
+      this.image.applyForce(new Phaser.Math.Vector2(DRIFT_FORCE * this.state.speed * control, 0));
     }
+    if (body.velocity.y > MAX_SPEED_Y) this.image.setVelocityY(MAX_SPEED_Y);
+    if (body.velocity.y < -MAX_SPEED_Y) this.image.setVelocityY(-MAX_SPEED_Y);
   }
 
   constrainTopEdge(): void {

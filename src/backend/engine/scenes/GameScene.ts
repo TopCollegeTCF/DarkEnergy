@@ -15,7 +15,7 @@ import { CloneGroup } from '../entities/CloneGroup';
 import type { Clony } from '../entities/Clony';
 import { VIEW_WIDTH } from '../../../app/constants';
 import { isHazardLabel } from '../gameplay/hazards';
-import { PORTAL_LABEL } from '../gameplay/portals';
+import { reachedPortal } from '../gameplay/portals/pull';
 import { POWERUP_LABEL_PREFIX } from '../gameplay/powerups';
 import { loadLevel } from '../../../game/levels/loader';
 import type { Level } from '../../../game/levels/schema';
@@ -61,7 +61,7 @@ export class GameScene extends Phaser.Scene {
     this.recorder = new ReplayRecorder(() => this.time.now);
     this.flap.onFlap = () => {
       this.recorder.record('down');
-      this.group.flap();
+      this.group.flap(this.level.portal);
     };
     this.flap.onHoldEnd = () => this.recorder.record('up');
 
@@ -82,9 +82,11 @@ export class GameScene extends Phaser.Scene {
 
       const startedAt = performance.now();
       this.physicsClock.step(delta, () => {
-        this.group.update(this.flap.isHolding);
+        if (!this.phase.is('playing')) return;
+        this.group.update(this.flap.isHolding, this.level.portal);
         this.matter.world.step(FIXED_STEP_MS);
         for (const member of this.group.all) member.constrainTopEdge();
+        if (this.group.all.some((member) => reachedPortal(member, this.level.portal))) this.finish();
         this.physicsSteps += 1;
       });
       this.perf.sample(performance.now() - startedAt, delta);
@@ -149,8 +151,6 @@ export class GameScene extends Phaser.Scene {
       if (isHazardLabel(other)) {
         const member = this.memberFromPair(pair);
         if (member) this.kill(member);
-      } else if (other === PORTAL_LABEL) {
-        this.finish();
       } else if (this.levelRuntime.tryCollectEgg(pair)) {
         this.emitHud();
       } else if (other.startsWith(POWERUP_LABEL_PREFIX)) {
@@ -188,9 +188,9 @@ export class GameScene extends Phaser.Scene {
       deaths: this.group.deaths,
     });
 
-    const view = this.cameras.main.worldView;
+    const camera = this.cameras.main;
     this.add
-      .text(view.centerX, view.centerY, 'УРОВЕНЬ ПРОЙДЕН', {
+      .text(camera.width / 2, camera.height / 2, 'УРОВЕНЬ ПРОЙДЕН', {
         fontFamily: 'Arial, sans-serif',
         fontSize: '32px',
         color: '#0b100f',

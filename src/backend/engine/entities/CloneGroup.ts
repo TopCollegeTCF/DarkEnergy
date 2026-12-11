@@ -60,12 +60,12 @@ export class CloneGroup {
     return max;
   }
 
-  flap(): void {
-    this.members.forEach((member) => member.flap());
+  flap(portal: { x: number; y: number }): void {
+    this.members.forEach((member) => member.flap(portal));
   }
 
-  update(holding: boolean): void {
-    this.members.forEach((member) => member.update(holding));
+  update(holding: boolean, portal: { x: number; y: number }): void {
+    this.members.forEach((member) => member.update(holding, portal));
   }
 
   apply(type: PowerUpType): void {
