@@ -28,15 +28,11 @@
     }
   ],
   "width": 4520,
-  "levelSHA256": "8e1883fc1f773542a4dc41f7061f1371838e74d65187636fa14bb9ff5364d050",
+  "levelSHA256": "3e7beb7cee699645933fef2ef74a0e06b525a8c217159745c1e6ad161fa270aa",
   "provenance": [
     {
       "sprite": "01_foreground/plants-grass/plants-grass_4676_021-redrawn.png",
       "sha256": "2c8724cae0dc0e4fd86a4716487be6ee64e2235415b3b60dcc4bf236f05f3723"
-    },
-    {
-      "sprite": "01_foreground/plants-grass/plants-grass_4676_051-redrawn.png",
-      "sha256": "0de69b5e7322d1d3da54c2624dfc1dc9779910a65121bb200516abb949519f52"
     },
     {
       "sprite": "02_near-midground/bridges-pipes/bridges-pipes_4677_020-redrawn.png",
@@ -63,24 +59,20 @@
       "sha256": "aa8f8d3501f8715c55560e720fd94c761cda254406bd11f6fdfda40cb34fb7a7"
     },
     {
-      "sprite": "02_near-midground/buildings-ruins/buildings-ruins_4677_015-redrawn.png",
-      "sha256": "a6c71f2134f5e74ce6a6daf9bdc095a1a9374d5bbf42b140fdaef1e53ee070ca"
-    },
-    {
       "sprite": "02_near-midground/props-machinery/props-machinery_4677_030-redrawn.png",
       "sha256": "539428d1c59e8ad3ee028bdb4be4373f65ee3c56e81a3f00a80bc868475f10c6"
     },
     {
-      "sprite": "02_near-midground/props-machinery/props-machinery_4677_032-redrawn.png",
-      "sha256": "31deb4178d0d64ba914574f4fe76337cafdae37212923cd2594eed92064684bc"
-    },
-    {
-      "sprite": "02_near-midground/props-machinery/props-machinery_4677_043-redrawn.png",
-      "sha256": "d212723ea96df33e8bc8a0a3b38cc9368f142efda2693e1242820cd8b2991ec0"
-    },
-    {
       "sprite": "02_near-midground/rocks-rubble/rocks-rubble_4677_045-redrawn.png",
       "sha256": "a3e4dcc263af98ff7bac26599d1dcee8c5127f69e21d7189a24e5ad2627ff412"
+    },
+    {
+      "sprite": "02_near-midground/rocks-rubble/rocks-rubble_4677_046-redrawn.png",
+      "sha256": "249d8788fff6ee7bbb990124f1f41dfff6e72b76e2abb22366e701bb12a3c607"
+    },
+    {
+      "sprite": "02_near-midground/rocks-rubble/rocks-rubble_4677_047-redrawn.png",
+      "sha256": "6e0576a12893dc8546d935eb8e0b7ce0b60e7ce1d7b8081ec4aab4bc1c0a20b3"
     },
     {
       "sprite": "02_near-midground/rocks-rubble/rocks-rubble_4677_048-redrawn.png",
@@ -93,10 +85,6 @@
     {
       "sprite": "02_near-midground/rocks-rubble/rocks-rubble_4677_052-redrawn.png",
       "sha256": "a1c579569ba0bb23d3273b5a5871483d88bd24b6d135d570ff47827d5e6e3d58"
-    },
-    {
-      "sprite": "02_near-midground/rocks-rubble/rocks-rubble_4677_058-redrawn.png",
-      "sha256": "81fc95c80f16f44818b9935a58d21bc839421bb3d5949277d793a51026a4a57b"
     },
     {
       "sprite": "02_near-midground/rocks-rubble/rocks-rubble_4677_059-redrawn.png",
@@ -113,14 +101,6 @@
     {
       "sprite": "02_near-midground/terrain-platforms/terrain-platforms_4677_078-redrawn.png",
       "sha256": "cd4b76220492122f8533144a44a6e10545aa17efedc9280fd6ed1d8f2608a94a"
-    },
-    {
-      "sprite": "02_near-midground/terrain-platforms/terrain-platforms_4677_080-redrawn.png",
-      "sha256": "b63e2a27378682d2770178837dcfea469c54bea238919a73fbbd42b9a4194da6"
-    },
-    {
-      "sprite": "02_near-midground/terrain-platforms/terrain-platforms_4677_081-redrawn.png",
-      "sha256": "5501502ea7dd57ed4c412f70d6f3a65bf536220d1e24e48d0a62190aa987ee8a"
     },
     {
       "sprite": "02_near-midground/trees-roots/trees-roots_4677_022-redrawn.png",
@@ -155,10 +135,6 @@
       "sha256": "a9a82b36ad83290a833090cc49258a135db6fc04679a8e2cd4b812cc81c3a627"
     },
     {
-      "sprite": "02_near-midground/vegetation/vegetation_4677_069-redrawn.png",
-      "sha256": "5f01d899adca9160d526fc38d4f29a75bb16bdf19226a56babc165aa0d2cd037"
-    },
-    {
       "sprite": "02_near-midground/vegetation/vegetation_4677_072-redrawn.png",
       "sha256": "3716996a8b1f0033342b36d01069d19c0f0574e1eab3f58ee3f2a670fd805f4d"
     },
@@ -167,12 +143,12 @@
       "sha256": "578908c4ee63e8e91ae12f62d6c0db3a55cbad0b163d292799f95ad57a358c65"
     },
     {
-      "sprite": "02_near-midground/vegetation/vegetation_4677_075-redrawn.png",
-      "sha256": "39693956a50f9236f6a7498581bcf5270eec9db0a3c8cf9f82c6e5edcc921266"
+      "sprite": "02_near-midground/vegetation/vegetation_4677_074-redrawn.png",
+      "sha256": "919accdfbd29dea5ac5b475e01d2178e67b5540aec02370f9411c09411da9004"
     },
     {
-      "sprite": "03_midground/bridges-pipes/bridges-pipes_4679_023-redrawn.png",
-      "sha256": "5208455649006ca36ae6cfb07f31e867be193d3a7eb1b96e065caa67e0ded441"
+      "sprite": "02_near-midground/vegetation/vegetation_4677_075-redrawn.png",
+      "sha256": "39693956a50f9236f6a7498581bcf5270eec9db0a3c8cf9f82c6e5edcc921266"
     },
     {
       "sprite": "03_midground/bridges-pipes/bridges-pipes_4679_024-redrawn.png",
@@ -183,10 +159,6 @@
       "sha256": "b0cb57e4ae664c0fa0e746854c9dc243cfd747bb33da993ed05306c89a98ebf8"
     },
     {
-      "sprite": "03_midground/bridges-pipes/bridges-pipes_4679_030-redrawn.png",
-      "sha256": "1789be434cab12f3a14e9d5131730c03848497b8d4db671556812685b1a0359f"
-    },
-    {
       "sprite": "03_midground/bridges-pipes/bridges-pipes_4679_034-redrawn.png",
       "sha256": "384ced7abffc3aad3bca13230c5379f96e35f2f7ce36136eb9d12195fc11e544"
     },
@@ -195,12 +167,12 @@
       "sha256": "c6489c972aad8b6b6d163f8bb00cbcede1aaea76182f087a5a1fe5746bde6e11"
     },
     {
-      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_004-redrawn.png",
-      "sha256": "a56c42918228b595ecfb4c84f3e79fd51e514066f31d56d927c3b0757c44688e"
+      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_003-redrawn.png",
+      "sha256": "01fe03db00cfc193dc23e4ffc6f2bf8e070198a81f421cdec8db652d97121a95"
     },
     {
-      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_012-redrawn.png",
-      "sha256": "878ed4a4ab2ffec4abf1627785c1ae3d7a176e728d033d33f9d1adac06810d89"
+      "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_004-redrawn.png",
+      "sha256": "a56c42918228b595ecfb4c84f3e79fd51e514066f31d56d927c3b0757c44688e"
     },
     {
       "sprite": "03_midground/buildings-ruins/buildings-ruins_4679_013-redrawn.png",
@@ -245,10 +217,6 @@
     {
       "sprite": "03_midground/vegetation-roots/vegetation-roots_4679_070-redrawn.png",
       "sha256": "113904754ce57607b9096ad46616b5f182d21c9f905d4e969a39bf55a2123a98"
-    },
-    {
-      "sprite": "03_midground/vegetation-roots/vegetation-roots_4679_073-redrawn.png",
-      "sha256": "8e1fd9a4310be2d77dda62a155d6a8d30ce36488637fd0b54be1e9724eb3825a"
     },
     {
       "sprite": "03_midground/waterfalls/waterfalls_4679_038-redrawn.png",

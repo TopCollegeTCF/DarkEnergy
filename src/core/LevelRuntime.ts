@@ -7,6 +7,7 @@ import { EGG_LABEL } from '../gameplay/objectives';
 import { PORTAL_LABEL } from '../gameplay/portals';
 import { POWERUP_COLORS, POWERUP_LABEL_PREFIX } from '../gameplay/powerups';
 import type { Level, PowerUpType } from '../levels/schema';
+import { eclipseTerrain, terrainVertices } from '../levels/eclipseCollision';
 import { pairHasLabel, type CollisionPair, type LabeledBody, type MatterBody } from './Collision';
 
 interface SensorObject {
@@ -109,6 +110,11 @@ export class LevelRuntime {
   }
 
   private drawPlatforms(): void {
+    const mesh = eclipseTerrain(this.level.id);
+    if (mesh) {
+      this.drawContourTerrain(mesh);
+      return;
+    }
     for (const platform of this.level.platforms) {
       this.addBody(
         this.scene.matter.add.rectangle(platform.x, platform.y, platform.width, platform.height, {
@@ -131,6 +137,32 @@ export class LevelRuntime {
       );
       g.fillStyle(this.palette.accent, 0.12);
       g.fillRect(platform.x - platform.width / 2, platform.y - platform.height / 2, platform.width, 4);
+    }
+  }
+
+  private drawContourTerrain(mesh: NonNullable<ReturnType<typeof eclipseTerrain>>): void {
+    const physics = this.scene.matter;
+    const style = {
+      label: 'platform', friction: 0.6, restitution: 0,
+      collisionFilter: { ...TERRAIN_FILTER, group: 0 },
+    };
+    const graphic = this.renderStockTerrain
+      ? this.track(this.scene.add.graphics().setDepth(-5)) : undefined;
+    graphic?.fillStyle(this.palette.ground, 1);
+    // Keep compound bounds local to the camera. Each part uses world-space
+    // vertices from the artist mask; transparent intervals never get a hull.
+    for (const chunk of mesh) {
+      const parts = chunk.quads.map(q => {
+        const points = terrainVertices(q);
+        graphic?.fillPoints(points, true);
+        return physics.body.create({ ...style, vertices: points });
+      });
+      if (!parts.length) continue;
+      physics.bodies.flagCoincidentParts(parts);
+      const body = parts.length === 1 ? parts[0] : physics.body.create({ ...style, parts });
+      physics.body.setStatic(body, true);
+      physics.world.add(body);
+      this.addBody(body);
     }
   }
 

@@ -93,15 +93,14 @@ export class EclipseCity {
     const gear = this.sprites.get('gear')!;
     const left = panX(view, travel, 4, layout.bands[4].width);
     for (const [x, y, size, phase, speed] of [
-      [685, 451, 215, 0.25, .16],
-      [1675, 467, 228, 1.1, -.21],
-      [2650, 410, 203, 0.55, .19],
-      [3410, 482, 244, 0.9, -.18],
+      [728, 474, 174, 0.25, .16],
+      [1790, 490, 202, 1.1, -.21],
     ]) {
       const px = x - left;
       if (px + size < 0 || px - size > view) continue;
       ctx.save();
       ctx.translate(px, y);
+      ctx.globalAlpha = .68;
       ctx.rotate(phase + t * speed);
       // The supplied modular gear is the only rotor. The ground cover is a different strip.
       const spriteHeight = size * gear.naturalHeight / gear.naturalWidth;

@@ -14,141 +14,7 @@
     "width": 112,
     "height": 146
   },
-  "platforms": [
-    {
-      "type": "platform",
-      "x": 517.5,
-      "y": 517.0,
-      "width": 1035,
-      "height": 70
-    },
-    {
-      "type": "platform",
-      "x": 1387.5,
-      "y": 519.5,
-      "width": 705,
-      "height": 65
-    },
-    {
-      "type": "platform",
-      "x": 2446.5,
-      "y": 515.0,
-      "width": 601,
-      "height": 74
-    },
-    {
-      "type": "platform",
-      "x": 4005.0,
-      "y": 503.5,
-      "width": 1030,
-      "height": 105
-    },
-    {
-      "type": "platform",
-      "x": 648.0,
-      "y": 458.0,
-      "width": 336,
-      "height": 48
-    },
-    {
-      "type": "platform",
-      "x": 1162.5,
-      "y": 194.5,
-      "width": 575,
-      "height": 35
-    },
-    {
-      "type": "platform",
-      "x": 1250.5,
-      "y": 433.5,
-      "width": 451,
-      "height": 25
-    },
-    {
-      "type": "platform",
-      "x": 1789.0,
-      "y": 229.0,
-      "width": 438,
-      "height": 36
-    },
-    {
-      "type": "platform",
-      "x": 1943.0,
-      "y": 472.0,
-      "width": 406,
-      "height": 160
-    },
-    {
-      "type": "platform",
-      "x": 2432.5,
-      "y": 175.0,
-      "width": 345,
-      "height": 56
-    },
-    {
-      "type": "platform",
-      "x": 2380.5,
-      "y": 395.0,
-      "width": 191,
-      "height": 26
-    },
-    {
-      "type": "platform",
-      "x": 2658.5,
-      "y": 488.0,
-      "width": 177,
-      "height": 132
-    },
-    {
-      "type": "platform",
-      "x": 2905.5,
-      "y": 421.0,
-      "width": 195,
-      "height": 30
-    },
-    {
-      "type": "platform",
-      "x": 3130.5,
-      "y": 381.5,
-      "width": 151,
-      "height": 29
-    },
-    {
-      "type": "platform",
-      "x": 3315.5,
-      "y": 334.5,
-      "width": 135,
-      "height": 29
-    },
-    {
-      "type": "platform",
-      "x": 3192.5,
-      "y": 494.5,
-      "width": 241,
-      "height": 27
-    },
-    {
-      "type": "platform",
-      "x": 3667.5,
-      "y": 122.5,
-      "width": 295,
-      "height": 245
-    },
-    {
-      "type": "platform",
-      "x": 4201.5,
-      "y": 441.0,
-      "width": 637,
-      "height": 34
-    },
-    {
-      "type": "platform",
-      "x": 4056,
-      "y": 222.5,
-      "width": 140,
-      "height": 31
-    }
-  ],
+  "platforms": [],
   "hazards": [
     {
       "type": "spike",
@@ -166,8 +32,8 @@
     },
     {
       "type": "mine",
-      "x": 2205,
-      "y": 450,
+      "x": 2209,
+      "y": 402,
       "width": 34,
       "height": 34
     },

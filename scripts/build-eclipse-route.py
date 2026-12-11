@@ -1,4 +1,4 @@
-"""Compose the artist's city structures in game coordinates.
+"""Bake Eclipse City art and collisions from one set of placed PNG sprites.
 
 Usage: python scripts/build-eclipse-route.py /path/to/Eclipse-City-Assets-v3
 """
@@ -16,12 +16,16 @@ terrain=repo/'src/levels/data/level-02.json'
 level=json.loads(terrain.read_text())
 out=repo/'src/art/eclipse/route'
 out.mkdir(parents=True,exist_ok=True)
+W,H=level['width'],level['height']
 density=1.5
 px=lambda n:round(n*density)
-world=Image.new('RGBA',(px(level['width']),px(level['height'])))
+size=(px(W),px(H))
+back=Image.new('RGBA',size)
+hard=Image.new('RGBA',size)
+detail=Image.new('RGBA',size)
 used={}
 
-@lru_cache(maxsize=48)
+@lru_cache(maxsize=42)
 def original(i):
     row=rows[i]
     path=(catalog.parent/row['sprite']).resolve()
@@ -29,163 +33,234 @@ def original(i):
     with path.open('rb') as raw:
         assert hashlib.file_digest(raw,'sha256').hexdigest()==row['sha256']
         raw.seek(0)
-        im=Image.open(raw).convert('RGBA')
-    assert im.size==(int(row['width']),int(row['height']))
+        img=Image.open(raw).convert('RGBA')
+    assert img.size==(int(row['width']),int(row['height']))
     used[i]={"sprite":row['sprite'],"sha256":row['sha256']}
-    return im.crop(im.getbbox())
+    return img.crop(img.getbbox())
 
 def scale(im,f):
     return im.resize((max(1,round(im.width*f)),max(1,round(im.height*f))),Image.Resampling.LANCZOS)
+
 def opacity(im,a):
-    im=im.copy()
-    im.putalpha(im.getchannel('A').point(lambda alpha:round(alpha*a)))
-    return im
-def place(i,x,y,w,a=.95,anchor='bottom',dh=480):
+    dst=im.copy()
+    dst.putalpha(im.getchannel('A').point(lambda alpha:round(alpha*a)))
+    return dst
+
+def sprite(i,width):
     im=original(i)
-    im=scale(im,min(px(abs(w))/im.width,px(dh)/im.height))
-    if w<0: im=im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    if a<1: im=opacity(im,a)
-    top=px(y)-(im.height if anchor=='bottom' else 0)
-    world.alpha_composite(im,(px(x)-im.width//2,top))
+    im=scale(im,px(abs(width))/im.width)
+    return im if width>=0 else im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
 
-# World-locked silhouettes animate behind the same camera as the real collision
-# paths; their darker ground-contact ends are scenery, not invisible walls.
+def shade(im,tint,fade=1.):
+    dim=ImageEnhance.Brightness(im.convert('RGB')).enhance(tint).convert('RGBA')
+    dim.putalpha(im.getchannel('A').point(lambda alpha:round(alpha*fade)))
+    return dim
+
+def put(layer,i,x,y,w,a=1.,attach='bottom'):
+    im=sprite(i,w)
+    if layer is back and i not in (190,191,192,178):
+        # Recessed stone and steel have depth via tone, not see-through walls.
+        im=shade(im,.62+.29*a,.98)
+    elif a<1:
+        im=opacity(im,a)
+    layer.alpha_composite(im,(px(x)-im.width//2,px(y)-(im.height if attach=='bottom' else 0)))
+
+# Fine, low-contrast masonry in the foundation. The skyline shows through
+# instead of rows of large identical rocks. The exact formed crest is solid.
+bed=[
+[(0,485),(80,485),(155,480),(240,485),(330,480),(449,485),(581,488),(704,485),
+ (810,491),(930,487),(1033,488),(1131,492),(1260,489),(1410,487),(1480,487),(1518,487),
+ (1650,490),(1740,485),(1740,548),(0,548)],
+[(2140,479),(2232,477),(2340,483),(2452,478),(2539,472),(2635,468),
+ (2715,469),(2743,485),(2744,546),(2140,546)],
+[(3498,479),(3520,457),(3590,452),(3690,450),(3820,452),(3883,434),(3920,429),
+ (4038,427),(4220,425),(4370,424),(4520,425),(4520,546),(3498,546)],
+]
+m=Image.new('L',size)
+for points in bed:
+    ImageDraw.Draw(m).polygon([(px(x),px(y)) for x,y in points],fill=255)
+substrate=Image.new('RGBA',size,(33,27,42,255))
+rock=original(99)
+sx,sy,ss=round(rock.width*.44),round(rock.height*.48),round(min(rock.size)*.4)
+swatch=rock.crop((sx,sy,sx+ss,sy+ss))
+swatch=opacity(scale(swatch,px(94)/swatch.width),.57)
+mirror=swatch.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+for i,x in enumerate(range(0,size[0],swatch.width)):
+    for j,y in enumerate(range(px(423),size[1],swatch.height)):
+        substrate.alpha_composite(swatch if (i+j)%2==0 else mirror,(x,y))
+edging=Image.new('RGBA',size)
+dr=ImageDraw.Draw(edging)
+for points in bed:
+    top=points[:-2]
+    dr.line([(px(x),px(y)) for x,y in top],fill=(139,114,156,135),width=2)
+    dr.line([(px(x),px(y+5)) for x,y in top],fill=(21,14,30,121),width=3)
+substrate.alpha_composite(edging)
+substrate.putalpha(m)
+hard.alpha_composite(substrate)
+
+# Background-only vignette pieces are softened; they are not in the mesh.
 scenery=[
-    # Overgrown outskirts and entrance span.
-    (108,283,489,321,.80),(64,119,477,244,.60),(126,328,487,166,.8),
-    (110,615,438,275,.82),(120,748,445,114,.85),
-    (165,897,486,154,.75),(190,1410,514,290,.76),
-    (113,1404,486,304,.72),(94,1430,488,214,.9),(123,1004,494,122,.78),
-    # Pump station: drain, window bridge and the two offset pipes.
-    (134,1791,225,475,.84,'top'),(151,1687,396,231,.72),(184,1722,414,168,.91),
-    (142,1952,405,437,.93),(133,2248,478,323,.88),(63,2240,163,264,.96,'top'),
-
-    (90,2608,481,174,.87),(87,2555,423,164,.94),(115,2656,425,144,.89,'top'),
-    # Broken viaduct: solid crowns with fallen supports over the cascade.
-    (192,2915,553,376,.92),(191,3238,552,318,.82),(178,3054,559,428,.68),
-
-    (169,3432,447,187,.79),(140,3549,446,276,.88),
-    # Hanging watchtower, old gate and final terrace.
-    (167,3610,246,324,.86,'top'),(69,3740,448,193,.87),
-    (151,3972,435,295,.86),(119,3934,451,112,.84),
-    (164,4280,444,267,1),(158,4455,445,344,.93),(122,4428,436,117,.92),
+ (64,139,483,219,.54),(108,288,487,300,.55),(126,329,488,118,.56),
+ (110,632,439,223,.64),(120,730,452,113,.61),
+ (165,899,482,139,.55),(190,1410,514,290,.57),
+ (113,1395,475,287,.57),(123,1004,491,124,.50),
+ (151,1691,397,215,.54),(184,1722,414,164,.62),(142,1928,398,405,.67),
+ (133,2250,475,307,.62),(63,2240,164,224,.64,'top'),
+ (87,2555,423,164,.69),(115,2656,426,141,.54,'top'),
+ (192,2915,553,389,.78),(191,3238,552,318,.66),(178,3030,558,432,.61),
+ (169,3432,447,187,.57),(140,3549,446,276,.63),
+ (167,3610,448,324,.56),(69,3752,448,162,.62),
+ (151,3972,435,295,.61),(119,3934,451,112,.58),
+ (164,4280,435,250,.91),(158,4455,435,344,.65)
 ]
 for row in scenery:
-    place(*row)
+    put(back,*row)
 
-def cover(im,w,h,top=.54):
-    a=scale(im,max(w/im.width,h/im.height))
-    x=(a.width-w)//2
-    y=round((a.height-h)*top)
-    return a.crop((x,y,x+w,y+h))
-
-# Collider faces. Source artwork never sets a collider: each face is trimmed
-# to the exact published level rectangle, with plants and ruin arches behind.
-profiles=[
- (99,'scree'),(98,'scree'),(99,'scree'),(98,'scree'),
- (104,'scree'),(127,'stone'),(102,'scree'),
- (62,'metal'),(67,'stone'),(65,'metal'),
- (64,'metal'),(96,'scree'),(104,'scree'),
- (106,'scree'),(107,'stone'),(103,'stone'),
- (150,'tower'),(77,'stone'),(138,'stone'),
-]
-assert len(profiles)==len(level['platforms'])
-continuous={4:104,5:138,6:102,7:64,10:62,12:182,13:180,14:183,15:103,18:128}
-facades={}
-for idx,art_id in continuous.items():
-    p=level['platforms'][idx]
-    x,y=px(p['x']-p['width']/2),px(p['y']-p['height']/2)
-    span_w=px(p['x']+p['width']/2)-x
-    span_h=px(p['y']+p['height']/2)-y
-    img=original(art_id)
-    # Anchor the actual deck, not isolated decorative tips above it. This
-    # places the sprite's continuous surface on the collision crown.
-    alpha=img.getchannel('A')
-    small=alpha.resize((160, max(1,round(img.height*160/img.width))),Image.Resampling.BOX)
-    scan=min(small.height-1,round(small.height*.30))
-    boundary=0
-    limit=.60 if idx in (5,7,10,18) else .43
-    for row in range(scan+1):
-        if sum(v>132 for v in small.crop((0,row,small.width,row+1)).getdata())/small.width>=limit:
-            boundary=row
+# Architecture continues visually below the deck, but the darker background
+# piers leave the lit foreground flight corridor open.
+def deck(i, x, top, width, body_height):
+    art=sprite(i,width)
+    probe=art.getchannel('A').resize((128,max(1,round(art.height*128/art.width))),Image.Resampling.BOX)
+    first=0
+    for y in range(min(probe.height,math.ceil(probe.height*.25))):
+        line=probe.crop((0,y,128,y+1))
+        if sum(v>131 for v in line.getdata())>=76:
+            first=round(y*art.height/probe.height)
             break
-    crop_y=round(boundary*img.height/small.height)
-    img=img.crop((0,crop_y,img.width,img.height))
-    img=scale(img,span_w/img.width)
-    if img.height>span_h:
-        world.alpha_composite(opacity(img.crop((0,span_h,img.width,img.height)),.83),(x,y+span_h))
-    facades[idx]=img.crop((0,0,span_w,span_h))
-# Neutral masonry below every silhouette avoids flat unreadable rectangles
-# where the original is partly transparent.
-rock=original(99)
-sx=round(rock.width*.44);sy=round(rock.height*.48)
-sw=round(min(rock.width,rock.height)*.37)
-stone=cover(rock.crop((sx,sy,sx+sw,sy+sw)),px(81),px(60))
-stone=opacity(stone,.43)
-reverse=stone.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-for idx,(p,(i,style)) in enumerate(zip(level['platforms'],profiles)):
-    left=p['x']-p['width']/2; top=p['y']-p['height']/2
-    x,y=px(left),px(top)
-    w,h=px(left+p['width'])-x,px(top+p['height'])-y
-    shell=Image.new('RGBA',(w,h),(23,19,32,255))
-    for j,left_px in enumerate(range(0,w,stone.width)):
-        for t,upper_px in enumerate(range(0,h,stone.height)):
-            shell.alpha_composite(stone if (j+t)%2==0 else reverse,(left_px,upper_px))
-    if style=='scree' and p['height']>40:
-        height=max(px(65),h)
-        block_width=max(px(105),min(w,px(245)))
-    else:
-        height=h
-        block_width=w
-    im=original(i)
-    # Use a short horizontal ledge excerpt, not a shallow squeeze of the full sprite.
-    if idx in facades:
-        shell.alpha_composite(facades[idx],(0,0))
-    elif idx==9:
-        # Pipes are repeated at their own aspect; end caps are never flattened.
-        tube=scale(im,h/im.height)
-        stride=max(1,round(tube.width*.83))
-        for j,k in enumerate(range(0,w,stride)):
-            shell.alpha_composite(tube if j%2==0 else tube.transpose(Image.Transpose.FLIP_LEFT_RIGHT),(k,0))
-    else:
-        focal=.20 if style in ('scree','stone') and p['height']<=48 else .53
-        tile=cover(im,block_width,max(h,height),focal).crop((0,0,block_width,h))
-        for j,k in enumerate(range(0,w,block_width)):
-            shell.alpha_composite(tile if j%2==0 else tile.transpose(Image.Transpose.FLIP_LEFT_RIGHT),(k,0))
-    shading=Image.new('RGBA',shell.size)
-    dr=ImageDraw.Draw(shading,'RGBA')
-    for line in range(h):
-        shadow=round(13+42*line/max(1,h-1))
-        dr.line((0,line,w,line),fill=(14,9,24,shadow))
-    # A thin worn ledge is the only collision cue; never draw a rectangular frame.
-    dr.line((0,0,w-1,0),fill=(132,108,155,146),width=1)
-    if h>px(24) and idx not in facades:
-        dr.line((0,h-2,w-1,h-2),fill=(56,43,71,100),width=1)
-    shell.alpha_composite(shading)
-    world.alpha_composite(shell,(x,y))
+    art=art.crop((0,first,art.width,art.height))
+    hh=min(art.height,px(body_height))
+    left=px(x)-art.width//2
+    if art.height>hh:
+        back.alpha_composite(shade(art.crop((0,hh,art.width,art.height)),.71,.97),(left,px(top)+hh))
+    hard.alpha_composite(art.crop((0,0,art.width,hh)),(left,px(top)))
 
-# Crown fluting and foreground rock tufts are drawn below the strict edge or
-# are tiny ground trim. Floors stay readable even behind non-solid scaffolding.
-after=[
- (19,635,438,234,.80),(24,722,437,62,.89),
- (89,1850,553,200,.65),(186,2148,481,163,.80),
- (91,2602,426,110,.74),(184,2714,426,144,.72),
- (184,2884,411,109,.77),(124,3079,371,111,.74),(184,3252,324,139,.68),
- (95,3505,542,177,.79),(113,3889,455,131,.76),
- (118,3921,428,132,.72),(121,4493,429,150,.83),
+deck(138,1162,177,550,31)
+deck(64,1788,209,424,35)
+deck(62,2370,381,172,26)
+
+# In the path, each ledge, rock, pipe and ruined wall is one real sprite.
+# Their complete opaque silhouettes, not their surrounding boxes, are solid.
+forms=[
+ (91,453,486,99),(104,655,430,310,1.,'top'),(95,857,486,94),
+ (102,1260,425,390,1.,'top'),(93,1432,489,126),
+ (67,1945,395,406,1.,'top'),(99,2210,479,145),(96,2635,484,166),
+ (182,2902,406,180,1.,'top'),(180,3130,365,164,1.,'top'),
+ (183,3313,320,126,1.,'top'),(103,3193,481,211,1.,'top'),
+ (94,3587,449,138),(141,3665,237,259),(92,3862,447,93),
+ (128,4063,212,125,1.,'top'),
 ]
-for row in after: place(*row)
+for row in forms:
+    put(hard,*row)
+for x in (2288,2390,2492,2594):
+    put(hard,65,x,145,129,1.,'top')
 
+# Small tufts are not obstacles: decoration may overlap rock edges without
+# turning every twig or dangling leaf into a hard collider.
+for row in [(19,629,434,226,.69),(118,715,445,68,.76),(124,899,493,91,.76),
+            (125,1790,414,103,.62),(184,2607,423,127,.56),
+            (184,2898,411,118,.61),(124,3080,372,89,.63),(124,3288,338,91,.59),
+            (118,3921,434,135,.62),(121,4493,428,150,.61)]:
+    put(detail,*row)
+
+# Compile the alpha mask into short convex strips. Comparing both sides and
+# the middle prevents a trapezoid from covering a gap or joining two arches.
+mask=hard.getchannel('A').resize((W,H),Image.Resampling.BOX)
+pix=mask.load()
+threshold=128
+def intervals(x):
+    runs=[]
+    begin=None
+    for y in range(H):
+        solid=pix[x,y]>=threshold
+        if solid and begin is None:
+            begin=y
+        elif not solid and begin is not None:
+            if y-begin>=4: runs.append((begin,y))
+            begin=None
+    if begin is not None and H-begin>=4: runs.append((begin,H+10))
+    return runs
+columns=[intervals(i) for i in range(W)]
+def mesh(x0,x1,out):
+    left=columns[x0]; right=columns[x1-1]; mid=columns[(x0+x1-1)//2]
+    n=x1-x0
+    fit=len(left)==len(right)==len(mid) and all(
+        max(a,c,e)<min(b,d,f) and
+        max(abs(a-c),abs(b-d))<=max(6,1.35*n) and
+        max(abs((a+c)/2-e),abs((b+d)/2-f))<=2.25
+        for (a,b),(c,d),(e,f) in zip(left,right,mid)
+    )
+    if not fit and n>2:
+        pivot=(x0+x1)//2
+        mesh(x0,pivot,out)
+        mesh(pivot,x1,out)
+    elif fit:
+        for (a,b),(c,d) in zip(left,right):
+            out.append((x0,x1,a,b,c,d))
+    else:
+        for a,b in mid:
+            out.append((x0,x1,a,b,a,b))
+
+def merge_runs(pieces):
+    # Long flat areas are one body part rather than hundreds of tiny seams.
+    lanes={}
+    for p in pieces:
+        a,b,tl,bl,tr,br=p
+        if tl==tr and bl==br:
+            lanes.setdefault((tl,bl),[]).append((a,b))
+        else:
+            yield p
+    for (t,b),runs in lanes.items():
+        starts,ends=runs[0]
+        for x0,x1 in runs[1:]:
+            if x0==ends:
+                ends=x1
+            else:
+                yield (starts,ends,t,b,t,b)
+                starts,ends=x0,x1
+        yield (starts,ends,t,b,t,b)
+
+chunks=[]
+for x0 in range(0,W,226):
+    x1=min(W,x0+226)
+    q=[]
+    for a in range(x0,x1,8):
+        mesh(a,min(a+8,x1),q)
+    shapes=list(merge_runs(q))
+    if shapes: chunks.append({"x":x0,"quads":shapes})
+
+# Compare emitted polygon occupancy at player scale with the underlying alpha.
+mesh_image=Image.new('L',(W,H))
+mesh_draw=ImageDraw.Draw(mesh_image)
+for chunk in chunks:
+    for x0,x1,a,b,c,d in chunk['quads']:
+        mesh_draw.polygon([(x0,a),(x1-1,c),(x1-1,d-1),(x0,b-1)],fill=255)
+hitmap=mesh_image.load()
+tp=fp=fn=0
+for y in range(H):
+    for x in range(W):
+        hit=hitmap[x,y]>0
+        alpha=pix[x,y]>=threshold
+        tp+=hit and alpha
+        fp+=hit and not alpha
+        fn+=alpha and not hit
+assert tp/(tp+fp)>.96 and tp/(tp+fn)>.96,(tp,fp,fn)
+
+back.alpha_composite(hard)
+back.alpha_composite(detail)
 layers=[]
-for i,x in enumerate(range(0,level['width'],1130)):
-    end=min(x+1130,level['width'])
-    im=world.crop((px(x),0,px(end),world.height))
+for i,x in enumerate(range(0,W,1130)):
+    end=min(x+1130,W)
+    im=back.crop((px(x),0,px(end),back.height))
     key='district-'+str(i+1)
-    im.save(out/(key+'.webp'),format='webp',quality=89,method=5,exact=False)
+    im.save(out/(key+'.webp'),format='webp',quality=90,method=5,exact=False)
     layers.append({"key":key,"x":x,"y":0,"width":end-x})
 (out/'layout.json').write_text(json.dumps({
- "levelId":level['id'],"density":density,"tiles":layers,"width":level['width'],
+ "levelId":level['id'],"density":density,"tiles":layers,"width":W,
  "levelSHA256":hashlib.sha256(terrain.read_bytes()).hexdigest(),
  "provenance":[used[k] for k in sorted(used)],
 },ensure_ascii=False,indent=2)+'\n')
-print(f"{len(used)} real artist assets / {len(layers)} authored districts")
+mesh_path=repo/'src/levels/data/eclipse-terrain.json'
+mesh_path.write_text(json.dumps({"levelId":level["id"],"threshold":threshold,"chunks":chunks,
+    "pixelCheck":{"precision":round(tp/(tp+fp),5),"recall":round(tp/(tp+fn),5)}},separators=(',',':'))+'\n')
+print(f"{len(used)} original assets, {sum(len(c['quads']) for c in chunks)} convex shapes from alpha")
+print(f"matching opaque pixels: precision {tp/(tp+fp):.3%}, recall {tp/(tp+fn):.3%}")

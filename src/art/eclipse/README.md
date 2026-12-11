@@ -5,12 +5,12 @@ atmosphere bands, sky, clouds and modular rotors move separately. The source
 gear pivot is preserved. Narrow screens pull back the parallax scenery without
 stretching any artist sprite.
 
-The interactive route is authored in `src/levels/data/level-02.json`:
-the overgrown approach, lower or upper viaduct routes, pumping station,
-waterfall chasm and the gate. The four world-space foreground tiles place each
-real bridge crown, rock shelf and pipe frame in the same coordinates as the
-game terrain. Shaded supports and vegetation behind those surfaces are scenery.
-The three caches are optional. The chasm and a missed exit restart this stage.
+The interactive route in `src/levels/data/level-02.json` uses the real silhouettes
+of rock shelves, pipes and foreground bridge crowns. The route compiler
+layers non-solid scenery separately, derives the collision mesh from the
+opacity of the solid art, and checks polygon coverage against that mask.
+Bridge openings and transparent corners do not get invisible walls. The
+first level continues to use its original rectangular platforms.
 
 The atmosphere `layout.json` and `route/layout.json` preserve the source
 filenames and hashes. The route compiler embeds a digest of its level layout

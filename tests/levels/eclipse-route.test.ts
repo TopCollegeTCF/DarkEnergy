@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import levelSource from '../../src/levels/data/level-02.json?raw';
 import art from '../../src/art/eclipse/route/layout.json';
 import { loadLevel } from '../../src/levels/loader';
+import terrain from '../../src/levels/data/eclipse-terrain.json';
+import { eclipseTerrain, pointInEclipseTerrain } from '../../src/levels/eclipseCollision';
 
 const level = loadLevel('level-02');
 const main = [
@@ -14,7 +16,10 @@ function free(x: number, y: number): boolean {
   const closeToRect = (rect: {x:number;y:number;width?:number;height?:number}) =>
     Math.hypot(Math.max(0, Math.abs(x-rect.x)-(rect.width ?? 30)/2),
       Math.max(0, Math.abs(y-rect.y)-(rect.height ?? 30)/2)) <= radius;
-  return !level.platforms.some(closeToRect) && !level.hazards.some(closeToRect);
+  if (pointInEclipseTerrain(x,y) || level.hazards.some(closeToRect)) return false;
+  return Array.from({length:16},(_,i)=>i*Math.PI/8).every(a=>
+    !pointInEclipseTerrain(x+radius*Math.cos(a),y+radius*Math.sin(a)));
+
 }
 
 describe('Eclipse City level design', () => {
@@ -36,6 +41,19 @@ describe('Eclipse City level design', () => {
       }
     }
     expect(free(3030,529)).toBe(true);
+  });
+
+  it('builds collision from alpha, leaves the arch and rock corners open, and scopes it to this level', () => {
+    expect(eclipseTerrain('level-01')).toBeNull();
+    expect(eclipseTerrain('level-02')?.length).toBeGreaterThan(10);
+    expect(level.platforms).toEqual([]);
+    expect(terrain.pixelCheck.precision).toBeGreaterThan(.98);
+    expect(terrain.pixelCheck.recall).toBeGreaterThan(.97);
+    expect(pointInEclipseTerrain(1162,184)).toBe(true);
+    expect(pointInEclipseTerrain(1162,275)).toBe(false);
+    expect(pointInEclipseTerrain(2902,432)).toBe(true);
+    expect(pointInEclipseTerrain(2807,414)).toBe(false);
+    expect(level.hazards.every(p=>!pointInEclipseTerrain(p.x,p.y))).toBe(true);
   });
 
   it('places all three optional rewards in open space above and below the main route', () => {
