@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { TEXTURES } from '../../../game/animations/textures';
 import type { CloneState } from '../state/CloneState';
 import { limitTopEdge } from '../core/LevelEdges';
+import { rollSpeed, supportingNormal } from '../core/SurfaceRoll';
 import { portalCaptureStrength, portalPull } from '../gameplay/portals/pull';
 
 // Импульс и сила тяги подлежат тюнингу в Спринте 1 (задача A1).
@@ -26,6 +27,8 @@ interface MutableBody {
 
 export class Clony {
   readonly image: Phaser.Physics.Matter.Image;
+  private readonly sprite: Phaser.GameObjects.Image;
+  private spin = 0;
   readonly state: CloneState;
 
   constructor(scene: Phaser.Scene, x: number, y: number, state: CloneState) {
@@ -41,14 +44,18 @@ export class Clony {
         mask: CLONE_MASK,
       },
     });
-    this.image.setDepth(10);
+    this.image.setVisible(false);
+    // Keep the spinning silhouette behind solid terrain, so tips cannot visibly cut into the floor.
+    this.sprite = scene.add.image(x, y, TEXTURES.clony).setDepth(-6);
     this.syncState();
   }
 
   /** Возврат из пула: переставляем тело и снова включаем коллизии. */
   activate(x: number, y: number): void {
     this.image.setPosition(x, y);
-    this.image.setActive(true).setVisible(true);
+    this.image.setActive(true);
+    this.sprite.setActive(true).setVisible(true).setPosition(x, y).setRotation(0);
+    this.spin = 0;
     this.image.setVelocity(0, 0);
     this.image.setAngularVelocity(0);
     this.image.setAngle(0);
@@ -62,7 +69,8 @@ export class Clony {
 
   /** В пул: уводим тело за экран и выключаем коллизии, не удаляя сам объект. */
   deactivate(): void {
-    this.image.setActive(false).setVisible(false);
+    this.image.setActive(false);
+    this.sprite.setActive(false).setVisible(false);
     this.image.setVelocity(0, 0);
     this.image.setAngularVelocity(0);
     this.image.setPosition(PARK_X, PARK_X);
@@ -102,6 +110,17 @@ export class Clony {
     if (motion.velocityY !== body.velocity.y) this.image.setVelocityY(motion.velocityY);
   }
 
+  updateAppearance(pairs: readonly Phaser.Types.Physics.Matter.MatterCollisionPair[]): void {
+    const body = this.body;
+    if (!body) return;
+
+    // Turn the visible sprite, not the collision polygon: its edges must not wobble the floor contact.
+    this.spin = this.state.sticky
+      ? body.angularVelocity
+      : rollSpeed(this.spin, body.velocity, body.circleRadius, supportingNormal(pairs, body, CATEGORY_TERRAIN));
+    this.sprite.setPosition(this.x, this.y).setRotation(this.sprite.rotation + this.spin);
+  }
+
   get velocityX(): number {
     const body = this.image.body as unknown as { velocity: { x: number } } | null;
     return body?.velocity.x ?? 0;
@@ -115,17 +134,19 @@ export class Clony {
     return this.image.y;
   }
 
-  get body(): Phaser.Physics.Matter.Image['body'] {
-    return this.image.body;
+  get body(): MatterJS.BodyType | null {
+    return this.image.body as MatterJS.BodyType | null;
   }
 
   syncState(): void {
     this.image.setScale(this.state.size);
+    this.sprite.setScale(this.state.size);
     this.image.setBounce(this.state.bouncy ? 0.9 : 0);
     this.image.setFriction(this.state.sticky ? 0.9 : 0);
   }
 
   destroy(): void {
+    this.sprite.destroy();
     this.image.destroy();
   }
 }

@@ -85,7 +85,11 @@ export class GameScene extends Phaser.Scene {
         if (!this.phase.is('playing')) return;
         this.group.update(this.flap.isHolding, this.level.portal);
         this.matter.world.step(FIXED_STEP_MS);
-        for (const member of this.group.all) member.constrainTopEdge();
+        const contacts: Phaser.Types.Physics.Matter.MatterCollisionPair[] = this.matter.world.engine.pairs.list;
+        for (const member of this.group.all) {
+          member.constrainTopEdge();
+          member.updateAppearance(contacts);
+        }
         if (this.group.all.some((member) => reachedPortal(member, this.level.portal))) this.finish();
         this.physicsSteps += 1;
       });
