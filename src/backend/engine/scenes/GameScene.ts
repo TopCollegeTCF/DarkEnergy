@@ -157,7 +157,7 @@ export class GameScene implements Scene {
     }
     if (this.group.size === 0 && this.phase.set('dying')) {
       this.flap.setEnabled(false);
-      this.ctx.scheduler.after(540, () => this.endAttempt(false));
+      this.ctx.scheduler.after(this.selectedLevel ? 400 : 540, () => this.endAttempt(false));
     }
     this.step += 1;
   }

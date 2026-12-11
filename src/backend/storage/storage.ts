@@ -4,6 +4,7 @@ export const STORAGE_KEYS = {
   progress: 'darkenergy:progress',
   settings: 'darkenergy:settings',
   editor: 'darkenergy:editor',
+  tutorial: 'darkenergy:tutorial',
 } as const;
 
 export const STORAGE_VERSION = 3;
