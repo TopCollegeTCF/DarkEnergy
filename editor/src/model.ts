@@ -1,6 +1,6 @@
 import {
   HAZARD_TYPES, POWER_UP_TYPES, type HazardType, type Level, type PowerUpType,
-} from '../../src/levels/schema';
+} from '../../src/game/levels/schema';
 
 /**
  * Модель редактора без DOM: выбор, перемещение, изменение размеров,
@@ -59,6 +59,16 @@ export function cloneLevel(level: Level): Level {
   return structuredClone(level);
 }
 
+/** When the route gets shorter, keep its two essential markers within it. */
+export function resizeLevel(level: Level, width: number, height: number): void {
+  level.width = width;
+  level.height = height;
+  for (const point of [level.spawn, level.portal]) {
+    if (point.x > width) point.x = Math.max(0, width - Math.min(20, width / 4));
+    if (point.y > height) point.y = Math.max(0, height - Math.min(20, height / 4));
+  }
+}
+
 export function snap(value: number, grid: number): number {
   return grid > 0 ? Math.round(value / grid) * grid : value;
 }
@@ -85,7 +95,8 @@ export function boxOf(level: Level, ref: Ref): Box | null {
     }
     case 'powerup': {
       const p = level.powerups[ref.index];
-      return p ? { x: p.x, y: p.y, width: PICKUP_SIZE, height: PICKUP_SIZE } : null;
+      const size = p?.radius === undefined ? PICKUP_SIZE : p.radius * 2;
+      return p ? { x: p.x, y: p.y, width: size, height: size } : null;
     }
     case 'egg': {
       const e = level.eggs[ref.index];

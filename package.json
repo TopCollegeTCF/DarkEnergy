@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "test": "vitest run",
-    "offline": "npm run build && node scripts/make-offline.mjs"
+    "offline": "npm run build && node scripts/make-offline.mjs",
+    "offline:editor": "npm run offline && npm run build:editor && node scripts/make-offline.mjs --editor"
   },
   "dependencies": {
     "@dimforge/rapier2d-deterministic-compat": "^0.19.0",
