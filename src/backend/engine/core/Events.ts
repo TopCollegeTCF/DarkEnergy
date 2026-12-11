@@ -11,7 +11,19 @@ export interface HudSnapshot {
   states?: string[];
 }
 
+export interface RunSummary {
+  levelId: string;
+  won: boolean;
+  eggs: number;
+  eggsTotal: number;
+  survivors: number;
+  deaths: number;
+  elapsedMs: number;
+}
+
 export interface GameEvents {
+  'run:finished': RunSummary;
+  'flight:input': { kind: 'flap' | 'hold' };
   'hud:update': HudSnapshot;
   'group:changed': { size: number };
   'clone:died': { x: number; y: number };

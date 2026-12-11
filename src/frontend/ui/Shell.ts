@@ -1,0 +1,182 @@
+import type Phaser from 'phaser';
+import type { GameEventBus, RunSummary } from '../../backend/engine/core/Events';
+import { LEVEL_IDS, loadLevel } from '../../game/levels/loader';
+import { canFly, nextRoute, formatFlightTime } from './navigation';
+import { strings, type Language } from './strings';
+import city0 from './art/city-0.webp';
+import city1 from './art/city-1.webp';
+import city2 from './art/city-2.webp';
+import city3 from './art/city-3.webp';
+import city4 from './art/city-4.webp';
+import playArt from './art/wis-play.png';
+import settingsArt from './art/wis-settings.png';
+import levelsArt from './art/wis-levels.png';
+import './shell.css';
+
+type Route = { screen: 'menu' | 'levels' | 'result' | 'settings' } | { screen: 'game'; id: string };
+const city = [city0, city1, city2, city3, city4];
+
+export function mountShell(game: Phaser.Game): void {
+  const app = document.querySelector<HTMLElement>('#shell')!;
+  const stage = document.querySelector<HTMLElement>('#game')!;
+  const completed = new Set<string>();
+  let route: Route = { screen: 'menu' };
+  let language: Language = 'ru';
+  let tips = true;
+  let hinted = false;
+  let last: RunSummary | undefined;
+  let bus: GameEventBus;
+  const scenery = el('div', '', 'de-scenery');
+  scenery.setAttribute('aria-hidden', 'true');
+  city.forEach((src, i) => {
+    const layer = document.createElement('img');
+    layer.src = src;
+    layer.alt = '';
+    layer.style.setProperty('--dx', [4, 8, 14, 22, 32][i] + 'px');
+    layer.style.setProperty('--zoom', String([1.035, 1.055, 1.085, 1.125, 1.18][i]));
+    scenery.append(layer);
+  });
+
+  function el(tag: string, value: string, className = '') {
+    const node = document.createElement(tag);
+    node.textContent = value;
+    node.className = className;
+    return node;
+  }
+  function button(label: string, act: () => void, variant = '') {
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.className = 'de-button ' + variant;
+    node.textContent = label;
+    node.addEventListener('click', act);
+    return node;
+  }
+  function crest(label: string, src: string, act: () => void, primary = false) {
+    const node = button('', act, 'de-crest' + (primary ? ' de-crest-main' : ''));
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = '';
+    node.append(img, el('span', label, 'de-crest-label'));
+    return node;
+  }
+  const levelName = (id: string) => id === 'level-01' ? strings[language].level : loadLevel(id).name;
+
+  function goTo(next: Route) {
+    if (next.screen === 'game' && !canFly(LEVEL_IDS, completed, next.id)) return;
+    if (route.screen === 'game') {
+      game.scene.stop('Game');
+      game.scene.stop('HUD');
+    }
+    route = next;
+    render();
+    if (next.screen === 'game') {
+      game.scale.refresh();
+      game.scene.start('HUD');
+      game.scene.start('Game', { levelId: next.id });
+    }
+  }
+
+  function render() {
+    const t = strings[language];
+    const s = route.screen;
+    document.documentElement.lang = language;
+    stage.classList.toggle('is-playing', s === 'game');
+    app.dataset.screen = s;
+    if (s === 'game') {
+      app.replaceChildren();
+      if (tips && !hinted && route.screen === 'game' && route.id === LEVEL_IDS[0]) {
+        const hint = el('div', t.flap, 'de-hint');
+        hint.id = 'flight-hint';
+        hint.setAttribute('role', 'status');
+        app.append(hint);
+      }
+      return;
+    }
+    if (!app.contains(scenery)) app.replaceChildren(scenery);
+    app.querySelector('.de-frame')?.remove();
+    const frame = el('main', '', 'de-frame');
+    const top = el('header', 'DARK ENERGY', 'de-brand');
+    const panel = el('section', '', 'de-panel');
+    if (s === 'menu') {
+      const first = LEVEL_IDS.find(id => !completed.has(id) && canFly(LEVEL_IDS, completed, id)) ?? LEVEL_IDS[0];
+      panel.append(el('h1', t.title, 'de-title'));
+      const actions = el('div', '', 'de-menu-stack');
+      actions.append(
+        crest(t.play, playArt, () => goTo({ screen: 'game', id: first }), true),
+        crest(t.levels, levelsArt, () => goTo({ screen: 'levels' })),
+        crest(t.settings, settingsArt, () => goTo({ screen: 'settings' })),
+      );
+      panel.append(actions);
+    } else if (s === 'levels') {
+      panel.append(el('h1', t.levelList));
+      const list = el('div', '', 'de-levels');
+      LEVEL_IDS.forEach((id, i) => {
+        const available = canFly(LEVEL_IDS, completed, id);
+        const row = button(String(i + 1).padStart(2, '0') + '  /  ' + levelName(id), () => goTo({ screen: 'game', id }), 'route');
+        row.append(el('small', available ? (completed.has(id) ? '✓' : t.ready) : t.locked));
+        row.disabled = !available;
+        list.append(row);
+      });
+      panel.append(list, button(t.back, () => goTo({ screen: 'menu' })));
+    } else if (s === 'settings') {
+      panel.append(el('h1', t.settings));
+      const controls = el('div', '', 'de-settings');
+      for (const [label, value, change] of [[t.language, language.toUpperCase(), () => { language = language === 'ru' ? 'en' : 'ru'; }],
+        [t.tips, tips ? t.yes : t.no, () => { tips = !tips; }]] as const) {
+        const row = el('div', '', 'de-setting');
+        const b = button(value, () => { change(); render(); app.querySelectorAll<HTMLButtonElement>('.de-setting button')[label === t.language ? 0 : 1]?.focus(); });
+        b.setAttribute('aria-label', label + ': ' + value);
+        row.append(el('span', label), b);
+        controls.append(row);
+      }
+      panel.append(controls, button(t.back, () => goTo({ screen: 'menu' })));
+    } else if (last) {
+      const result = last;
+      const next = result.won ? nextRoute(LEVEL_IDS, result.levelId) : undefined;
+      panel.append(el('p', levelName(result.levelId), 'de-eyebrow'), el('h1', result.won ? t.won : t.lost));
+      const stats = el('div', '', 'de-stats');
+      for (const [label, value] of [[t.survivors, String(result.survivors)], [t.eggs, result.eggs + ' / ' + result.eggsTotal], [t.time, formatFlightTime(result.elapsedMs)]]) {
+        const box = el('div', '', 'de-stat');
+        box.append(el('strong', value), el('small', label));
+        stats.append(box);
+      }
+      const actions = el('div', '', 'de-actions');
+      if (next) actions.append(button(t.next, () => goTo({ screen: 'game', id: next }), 'primary'));
+      actions.append(button(t.retry, () => goTo({ screen: 'game', id: result.levelId }), next ? '' : 'primary'),
+        button(t.levels, () => goTo({ screen: 'levels' })), button(t.home, () => goTo({ screen: 'menu' })));
+      panel.append(stats, actions);
+    }
+    frame.append(top, panel, el('footer', t.flight, 'de-foot'));
+    app.append(frame);
+    const heading = panel.querySelector('h1');
+    heading?.setAttribute('tabindex', '-1');
+    heading?.focus({ preventScroll: true });
+  }
+  function finish(data: RunSummary) {
+    if (route.screen !== 'game' || route.id !== data.levelId) return;
+    last = data;
+    if (data.won) completed.add(data.levelId);
+    queueMicrotask(() => { if (route.screen === 'game' && last === data) goTo({ screen: 'result' }); });
+  }
+  function flight({ kind }: { kind: 'flap' | 'hold' }) {
+    const hint = app.querySelector('#flight-hint');
+    if (!hint) return;
+    if (kind === 'flap') hint.textContent = strings[language].hold;
+    else { hinted = true; hint.remove(); }
+  }
+  function shortcuts(event: KeyboardEvent) {
+    if (event.key === 'Escape' && !event.repeat && route.screen !== 'game' && route.screen !== 'menu') goTo({ screen: 'menu' });
+  }
+  game.events.once('shell:ready', () => {
+    bus = game.registry.get('events') as GameEventBus;
+    bus.on('run:finished', finish);
+    bus.on('flight:input', flight);
+    document.addEventListener('keydown', shortcuts);
+    render();
+  });
+  game.events.once('destroy', () => {
+    bus?.off('run:finished', finish);
+    bus?.off('flight:input', flight);
+    document.removeEventListener('keydown', shortcuts);
+  });
+}

@@ -19,8 +19,6 @@ import { POWERUP_LABEL_PREFIX } from '../gameplay/powerups';
 import { loadLevel } from '../../../game/levels/loader';
 import type { Level } from '../../../game/levels/schema';
 
-const LEVEL_ID = 'level-01';
-
 export class GameScene extends Phaser.Scene {
   private level!: Level;
   private levelRuntime!: LevelRuntime;
@@ -33,12 +31,14 @@ export class GameScene extends Phaser.Scene {
   private readonly perf = new PerformanceMonitor();
   private phase!: PhaseMachine<GamePhase>;
   private physicsSteps = 0;
+  private elapsedMs = 0;
+  private showedHold = false;
 
   constructor() {
     super('Game');
   }
 
-  create(): void {
+  create(data: { levelId?: string }): void {
     this.phase = new PhaseMachine<GamePhase>('playing', (next, previous) => {
       getBus(this).emit('phase:changed', { phase: next, previous });
     });
@@ -46,7 +46,9 @@ export class GameScene extends Phaser.Scene {
     this.perf.reset();
     this.physicsSteps = 0;
 
-    this.level = loadLevel(LEVEL_ID);
+    this.elapsedMs = 0;
+    this.showedHold = false;
+    this.level = loadLevel(data.levelId ?? 'level-01');
     const palette = getPalette(this.level.theme);
     this.cameras.main.setBackgroundColor(palette.sky);
 
@@ -61,6 +63,7 @@ export class GameScene extends Phaser.Scene {
     this.flap.onFlap = () => {
       this.recorder.record('down');
       this.group.flap();
+      getBus(this).emit('flight:input', { kind: 'flap' });
     };
     this.flap.onHoldEnd = () => this.recorder.record('up');
 
@@ -76,6 +79,11 @@ export class GameScene extends Phaser.Scene {
     this.physicsSteps = 0;
 
     if (this.phase.is('playing')) {
+      this.elapsedMs += delta;
+      if (!this.showedHold && this.flap.holdDurationMs >= 420) {
+        this.showedHold = true;
+        getBus(this).emit('flight:input', { kind: 'hold' });
+      }
       const leader = this.group.first;
       if (leader) this.cameraRig.update(leader.velocityX, this.group.spread);
 
@@ -95,7 +103,7 @@ export class GameScene extends Phaser.Scene {
       }
       if (this.group.size === 0 && this.phase.set('dying')) {
         this.flap.setEnabled(false);
-        this.time.delayedCall(400, () => this.scene.restart());
+        this.reportEnd(false);
       }
     }
 
@@ -140,6 +148,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.phase.is('playing')) return;
 
     for (const pair of event.pairs) {
+      if (!this.phase.is('playing')) break;
       if (!pairHasLabel(pair, 'clony')) continue;
       const other = otherLabel(pair, 'clony');
       if (!other) continue;
@@ -186,17 +195,19 @@ export class GameScene extends Phaser.Scene {
       deaths: this.group.deaths,
     });
 
-    const view = this.cameras.main.worldView;
-    this.add
-      .text(view.centerX, view.centerY, 'УРОВЕНЬ ПРОЙДЕН', {
-        fontFamily: 'Arial, sans-serif',
-        fontSize: '32px',
-        color: '#0b100f',
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(100);
-    this.time.delayedCall(1400, () => this.scene.restart());
+    this.reportEnd(true);
+  }
+
+  private reportEnd(won: boolean): void {
+    getBus(this).emit('run:finished', {
+      levelId: this.level.id,
+      won,
+      eggs: this.levelRuntime.eggsCollected,
+      eggsTotal: this.levelRuntime.eggsTotal,
+      survivors: this.group.size,
+      deaths: this.group.deaths,
+      elapsedMs: this.elapsedMs,
+    });
   }
 
   private activeStates(): string[] {
