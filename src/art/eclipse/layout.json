@@ -2,35 +2,31 @@
   "bands": [
     {
       "name": "blue",
-      "top": 0.0,
-      "height": 531.4285714285714,
+      "top": 171.42857142857144,
       "width": 2200
     },
     {
       "name": "purple",
-      "top": 0.0,
-      "height": 540.0,
+      "top": 135.0,
       "width": 2520
     },
     {
       "name": "mid",
       "top": 135.0,
-      "height": 405.0,
       "width": 3160
     },
     {
       "name": "near",
       "top": 190.0,
-      "height": 349.28571428571433,
       "width": 3830
     },
     {
       "name": "front",
       "top": 0.0,
-      "height": 540.0,
       "width": 4370
     }
   ],
+  "panelPixelsPerUnit": 2,
   "provenance": [
     {
       "sprite": "01_foreground/gears/gear-round-base.png",
@@ -99,10 +95,6 @@
     {
       "sprite": "01_foreground/trees-roots/trees-roots_4680_002-redrawn.png",
       "sha256": "4ec876d6f4d3541845bd065c22b03d05b4e61c6d02dccafdd54fa872b6279cc0"
-    },
-    {
-      "sprite": "02_near-midground/bridges-pipes/bridges-pipes_4677_014-redrawn.png",
-      "sha256": "0adddf838368f32301ac9c127e52b17abfed83d123a829e92af5669a9970985c"
     },
     {
       "sprite": "02_near-midground/bridges-pipes/bridges-pipes_4677_020-redrawn.png",
@@ -203,6 +195,10 @@
     {
       "sprite": "02_near-midground/vegetation/vegetation_4677_074-redrawn.png",
       "sha256": "919accdfbd29dea5ac5b475e01d2178e67b5540aec02370f9411c09411da9004"
+    },
+    {
+      "sprite": "03_midground/bridges-pipes/bridges-pipes_4679_023-redrawn.png",
+      "sha256": "5208455649006ca36ae6cfb07f31e867be193d3a7eb1b96e065caa67e0ded441"
     },
     {
       "sprite": "03_midground/bridges-pipes/bridges-pipes_4679_027-redrawn.png",

@@ -116,7 +116,7 @@ export class ForestAtmosphere {
 
   private paint(t: number): void {
     const { ctx, width, height, dpr } = this;
-    if (this.target.style === 'turbines' && this.city.paint(ctx, width, height, dpr, this.pan, this.lift, t)) {
+    if (this.target.style === 'turbines' && this.city.paint(ctx, width, height, this.pan, this.lift, t)) {
       if (this.canvas.dataset.art !== 'eclipse-city') this.canvas.dataset.art = 'eclipse-city';
       return;
     }
