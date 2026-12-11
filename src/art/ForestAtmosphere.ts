@@ -1,3 +1,4 @@
+import { EclipseRouteBackdrop } from './EclipseRouteBackdrop';
 import manifest from './forest/layers.json';
 
 interface Plane {
@@ -33,13 +34,17 @@ export function depthOffset(depth: number, travel: number): number {
   return -(Math.max(0, Math.min(1, travel)) * 2 - 1) * depth * 1.27;
 }
 
-export interface CameraMotion { travel: number; height: number; frozen: boolean }
+export interface CameraMotion {
+  travel: number; height: number; frozen: boolean; levelId?: string; worldX?: number;
+}
 
 export class ForestAtmosphere {
   private readonly images = new Map<string, HTMLImageElement>();
   private readonly motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly ctx: CanvasRenderingContext2D;
+  private readonly routeBackdrop = new EclipseRouteBackdrop();
   private pan = 0;
+  private worldX = 0;
   private lift = 0.5;
   private target: CameraMotion = { travel: 0, height: 0.5, frozen: false };
   private time = 0;
@@ -56,10 +61,15 @@ export class ForestAtmosphere {
     this.ctx = ctx;
     this.resize();
     window.addEventListener('resize', this.resize);
+    void this.routeBackdrop.load();
     void this.load();
   }
 
-  update(motion: CameraMotion): void { this.target = motion; }
+  update(motion: CameraMotion): void {
+    // A restart resets the camera instead of showing the end of the last attempt.
+    if (motion.levelId !== this.target.levelId || (motion.worldX ?? 0) + 360 < this.worldX) this.worldX = motion.worldX ?? 0;
+    this.target = motion;
+  }
 
   private readonly resize = (): void => {
     this.dpr = Math.min(1.4, window.devicePixelRatio || 1);
@@ -93,6 +103,7 @@ export class ForestAtmosphere {
     if (!this.target.frozen) this.time += dt;
     const ease = 1 - Math.exp(-dt * 4.5);
     this.pan += (this.target.travel - this.pan) * ease;
+    this.worldX += ((this.target.worldX ?? 0) - this.worldX) * (1 - Math.exp(-dt * 14));
     this.lift += (this.target.height - this.lift) * ease;
     this.paint(this.motionQuery.matches ? 0 : this.time);
     this.token = requestAnimationFrame(this.tick);
@@ -100,6 +111,12 @@ export class ForestAtmosphere {
 
   private paint(t: number): void {
     const { ctx, width, height, dpr } = this;
+    if (this.target.levelId === 'level-01'
+      && this.routeBackdrop.paint(ctx, this.canvas.width, this.canvas.height, this.worldX, t)) {
+      this.canvas.dataset.backdrop = 'eclipse-city-v3';
+      return;
+    }
+    delete this.canvas.dataset.backdrop;
     const ratio = width / height;
     const scale = Math.max(width / CW, height / CH) * 1.13;
     const anchorX = ratio < 1 ? 0.59 : 0.5;

@@ -87,6 +87,8 @@ export class GardenPresentation {
 
     const view = camera.worldView;
     const motion: CameraMotion = {
+      levelId: this.level.id,
+      worldX: view.x,
       travel: clamp01(view.x / Math.max(1, this.level.width - view.width)),
       height: leader ? clamp01(leader.pose.y / this.level.height) : 0.5,
       frozen: !playing,
